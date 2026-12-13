@@ -1,0 +1,3023 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>버스 나가신다</title>
+<meta name="description" content="주차장의 차량을 점선 대기 칸으로 보내 같은 색 승객을 태우는 퍼즐 게임">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --bg:#e8ebf2; --panel:#ffffff; --panel2:#f2f4f9; --ink:#171a26; --sub:#5b6276;
+    --line:#d5dae6; --accent:#0e9594; --accent-ink:#ffffff; --danger:#d64545;
+    --canvas-dot:#c3cadb; --shadow:0 18px 44px rgba(23,26,38,.16);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14161f; --panel:#1e212e; --panel2:#262a3a; --ink:#eef0f7; --sub:#a3aabd;
+      --line:#343a4f; --accent:#17b8b5; --canvas-dot:#2c3145;
+      --shadow:0 18px 44px rgba(0,0,0,.5);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    background:var(--bg); color:var(--ink);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{min-height:38px;cursor:pointer}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  /* ---------- toolbar ---------- */
+  .toolbar{
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+    padding:14px 16px 12px;
+  }
+  .appname-wrap{display:flex;align-items:center;gap:8px}
+  .appname-wrap label{font-size:13px;color:var(--sub);font-weight:600}
+  #appName{
+    min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel);
+    padding:8px 12px;font-weight:700;font-size:16px;width:170px;
+  }
+  .spacer{flex:1}
+  .seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
+  .seg button{
+    border:0;background:transparent;border-radius:8px;padding:7px 16px;font-weight:600;color:var(--sub);min-height:36px;
+  }
+  .seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 5px rgba(0,0,0,.14)}
+  .tool-btn{
+    border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 14px;font-weight:600;
+  }
+  .tool-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .tool-btn:disabled{opacity:.4;cursor:default}
+
+  /* ---------- layout ---------- */
+  .studio{
+    display:grid;gap:14px;padding:0 16px 22px;
+    grid-template-columns:250px minmax(0,1fr) 280px;
+    grid-template-areas:"palette canvas inspector";
+    align-items:start;max-width:1320px;margin:0 auto;
+  }
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .palette{grid-area:palette}
+  .inspector{grid-area:inspector}
+  .canvas{
+    grid-area:canvas;border-radius:16px;border:1px solid var(--line);
+    background:
+      radial-gradient(circle, var(--canvas-dot) 1.2px, transparent 1.3px) 0 0/22px 22px,
+      var(--panel2);
+    padding:16px 12px 22px;display:flex;flex-direction:column;align-items:center;gap:14px;
+  }
+  .panel h2{font-size:14px;margin:0 0 4px}
+  .panel .hint{font-size:12.5px;color:var(--sub);margin:0 0 12px;line-height:1.5}
+  .panel h3{font-size:12px;color:var(--sub);margin:18px 0 8px;letter-spacing:.02em}
+  .panel h3:first-of-type{margin-top:6px}
+
+  .tpl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tpl-btn{
+    border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:10px 8px;
+    font-weight:700;font-size:13.5px;text-align:left;line-height:1.35;
+  }
+  .tpl-btn small{display:block;font-weight:500;color:var(--sub);font-size:11.5px;margin-top:2px}
+  .tpl-btn:hover{border-color:var(--accent)}
+
+  .comp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .comp-btn{
+    border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:9px 10px;
+    display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;text-align:left;
+  }
+  .comp-btn:hover{border-color:var(--accent)}
+  .comp-btn .ic{
+    width:26px;height:26px;flex:none;border-radius:7px;background:var(--panel2);
+    display:grid;place-items:center;color:var(--accent);
+  }
+  .comp-btn .ic svg{width:16px;height:16px}
+
+  .swatches{display:flex;gap:9px;flex-wrap:wrap}
+  .swatch{
+    width:38px;height:38px;min-height:38px;border-radius:50%;border:3px solid transparent;padding:0;
+  }
+  .swatch[aria-pressed="true"]{border-color:var(--ink)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+  .row label{font-size:13.5px;font-weight:600}
+  .switch{
+    width:52px;height:32px;min-height:32px;border-radius:99px;border:1px solid var(--line);
+    background:var(--panel2);position:relative;padding:0;flex:none;
+  }
+  .switch::after{
+    content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;
+    background:var(--sub);transition:left .18s,background .18s;
+  }
+  .switch[aria-checked="true"]{background:var(--accent);border-color:var(--accent)}
+  .switch[aria-checked="true"]::after{left:23px;background:#fff}
+  input[type="range"]{width:130px;accent-color:var(--accent);min-height:36px}
+
+  /* ---------- screens tabs ---------- */
+  .screen-tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .screen-tab{
+    border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:7px 16px;font-weight:700;font-size:13.5px;
+  }
+  .screen-tab[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .screen-tab.add{color:var(--accent);border-style:dashed}
+
+  /* ---------- phone ---------- */
+  .phone{
+    width:min(350px,94vw);height:min(700px,150vw);min-height:560px;
+    background:#10121a;border-radius:46px;padding:11px;box-shadow:var(--shadow);
+    position:relative;flex:none;
+  }
+  .phone-screen{
+    --p-bg:#f7f8fb; --p-card:#ffffff; --p-ink:#191c28; --p-sub:#767d90; --p-line:#e6e9f1;
+    --p-accent:#0e9594; --p-radius:18px;
+    background:var(--p-bg);color:var(--p-ink);
+    height:100%;border-radius:36px;overflow:hidden;display:flex;flex-direction:column;position:relative;
+  }
+  .phone-screen.dark{
+    --p-bg:#161925; --p-card:#222639; --p-ink:#f0f2f9; --p-sub:#9aa2ba; --p-line:#313750;
+  }
+  .notch{
+    position:absolute;top:9px;left:50%;transform:translateX(-50%);
+    width:96px;height:24px;background:#10121a;border-radius:99px;z-index:5;
+  }
+  .statusbar{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:12px 24px 4px;font-size:13px;font-weight:700;flex:none;
+  }
+  .statusbar .icons{display:flex;gap:5px;align-items:center}
+  .statusbar svg{width:16px;height:16px}
+  .appbar{
+    display:flex;align-items:center;gap:10px;padding:8px 20px 10px;flex:none;
+  }
+  .appbar .avatar{
+    width:34px;height:34px;border-radius:11px;background:var(--p-accent);color:#fff;
+    display:grid;place-items:center;font-weight:800;font-size:15px;flex:none;
+  }
+  .appbar .name{font-weight:800;font-size:17px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .appbar .bell{color:var(--p-sub);display:grid;place-items:center;width:36px;height:36px}
+  .appbar .bell svg{width:20px;height:20px}
+  .screen-body{
+    flex:1;overflow-y:auto;padding:6px 18px 28px;display:flex;flex-direction:column;gap:13px;
+    scrollbar-width:none;
+  }
+  .screen-body::-webkit-scrollbar{display:none}
+  .empty-note{
+    border:1.5px dashed var(--p-line);border-radius:var(--p-radius);padding:26px 16px;
+    text-align:center;color:var(--p-sub);font-size:13.5px;line-height:1.6;margin-top:20px;
+  }
+  .bottomnav{
+    flex:none;display:flex;border-top:1px solid var(--p-line);background:var(--p-card);
+    padding:8px 8px 16px;
+  }
+  .bottomnav button{
+    flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:3px;
+    font-size:11px;font-weight:600;color:var(--p-sub);min-height:44px;border-radius:10px;
+  }
+  .bottomnav button svg{width:21px;height:21px}
+  .bottomnav button[aria-current="page"]{color:var(--p-accent)}
+  .phone-toast{
+    position:absolute;left:50%;bottom:96px;transform:translate(-50%,16px);
+    background:#191c28;color:#fff;font-size:13px;font-weight:600;
+    padding:10px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:6;
+    max-width:86%;text-align:center;
+  }
+  .phone-toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* components inside phone */
+  .cmp{position:relative;border-radius:var(--p-radius);flex:none}
+  body.editing .cmp{cursor:pointer}
+  body.editing .cmp:hover{outline:2px dashed var(--p-accent);outline-offset:3px}
+  body.editing .cmp.selected{outline:2.5px solid var(--p-accent);outline-offset:3px}
+  .cmp .tag{
+    position:absolute;top:-11px;right:8px;background:var(--p-accent);color:#fff;
+    font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;display:none;z-index:2;
+  }
+  body.editing .cmp.selected .tag{display:block}
+  .c-heading{font-size:24px;font-weight:800;line-height:1.3;letter-spacing:-.01em;padding:4px 2px 0}
+  .c-heading small{display:block;font-size:13.5px;font-weight:500;color:var(--p-sub);margin-top:5px;line-height:1.5}
+  .c-text{font-size:14px;line-height:1.65;color:var(--p-sub);padding:0 2px}
+  .c-search{
+    display:flex;align-items:center;gap:9px;background:var(--p-card);border:1px solid var(--p-line);
+    border-radius:99px;padding:12px 16px;color:var(--p-sub);font-size:14px;
+  }
+  .c-search svg{width:17px;height:17px;flex:none}
+  .c-card{background:var(--p-card);border:1px solid var(--p-line);border-radius:var(--p-radius);padding:16px}
+  .c-card .t{font-weight:800;font-size:16px}
+  .c-card .s{color:var(--p-sub);font-size:13px;margin-top:4px;line-height:1.55}
+  .c-card .meta{margin-top:12px;display:flex;justify-content:space-between;align-items:center}
+  .c-card .price{color:var(--p-accent);font-weight:800;font-size:16px}
+  .c-card .mini-btn{background:var(--p-accent);color:#fff;border:0;border-radius:99px;padding:7px 16px;font-weight:700;font-size:13px;min-height:36px}
+  .c-list{
+    display:flex;align-items:center;gap:12px;background:var(--p-card);border:1px solid var(--p-line);
+    border-radius:var(--p-radius);padding:13px 15px;width:100%;text-align:left;
+  }
+  .c-list .check{
+    width:26px;height:26px;flex:none;border-radius:50%;border:2px solid var(--p-line);
+    display:grid;place-items:center;color:#fff;
+  }
+  .c-list .check svg{width:14px;height:14px;opacity:0}
+  .c-list.done .check{background:var(--p-accent);border-color:var(--p-accent)}
+  .c-list.done .check svg{opacity:1}
+  .c-list .t{font-weight:700;font-size:15px}
+  .c-list.done .t{color:var(--p-sub);text-decoration:line-through}
+  .c-list .s{color:var(--p-sub);font-size:12.5px;margin-top:2px}
+  .c-list .chev{margin-left:auto;color:var(--p-sub);flex:none}
+  .c-button{
+    width:100%;border:0;background:var(--p-accent);color:#fff;font-weight:800;font-size:16px;
+    border-radius:var(--p-radius);padding:16px;min-height:54px;
+  }
+  .c-button.ghost{background:transparent;color:var(--p-accent);border:2px solid var(--p-accent)}
+  .c-image{
+    height:168px;border-radius:var(--p-radius);position:relative;overflow:hidden;
+    background:
+      radial-gradient(circle at 78% 22%, rgba(255,255,255,.85) 0 26px, transparent 27px),
+      linear-gradient(160deg, var(--p-accent), #1c1c55 130%);
+    display:flex;align-items:flex-end;padding:16px;color:#fff;
+  }
+  .c-image::before,.c-image::after{
+    content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.16);
+  }
+  .c-image::before{width:190px;height:190px;left:-60px;bottom:-110px}
+  .c-image::after{width:120px;height:120px;right:-30px;bottom:-70px}
+  .c-image .t{font-weight:800;font-size:18px;position:relative;z-index:1;text-shadow:0 1px 8px rgba(0,0,0,.3)}
+  .c-image .s{font-size:12.5px;opacity:.92;position:relative;z-index:1;margin-top:3px}
+  .c-toggle{
+    display:flex;align-items:center;gap:12px;background:var(--p-card);border:1px solid var(--p-line);
+    border-radius:var(--p-radius);padding:14px 16px;width:100%;text-align:left;
+  }
+  .c-toggle .t{font-weight:700;font-size:15px}
+  .c-toggle .s{color:var(--p-sub);font-size:12.5px;margin-top:2px}
+  .c-toggle .pill{
+    margin-left:auto;width:50px;height:30px;flex:none;border-radius:99px;background:var(--p-line);position:relative;transition:background .18s;
+  }
+  .c-toggle .pill::after{
+    content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;
+    box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .18s;
+  }
+  .c-toggle.on .pill{background:var(--p-accent)}
+  .c-toggle.on .pill::after{left:23px}
+  .c-progress{background:var(--p-card);border:1px solid var(--p-line);border-radius:var(--p-radius);padding:15px 16px}
+  .c-progress .head{display:flex;justify-content:space-between;font-size:14px;font-weight:700}
+  .c-progress .head b{color:var(--p-accent)}
+  .c-progress .s{color:var(--p-sub);font-size:12.5px;margin-top:3px}
+  .c-progress .bar{height:10px;border-radius:99px;background:var(--p-line);margin-top:12px;overflow:hidden}
+  .c-progress .fill{height:100%;background:var(--p-accent);border-radius:99px;transition:width .3s}
+  .c-chips{display:flex;gap:8px;flex-wrap:wrap}
+  .c-chips span{
+    border:1px solid var(--p-line);background:var(--p-card);border-radius:99px;
+    padding:8px 15px;font-size:13px;font-weight:600;
+  }
+  .c-chips span:first-child{background:var(--p-accent);border-color:var(--p-accent);color:#fff}
+  .c-stats{display:flex;gap:10px}
+  .c-stats .stat{
+    flex:1;background:var(--p-card);border:1px solid var(--p-line);border-radius:var(--p-radius);
+    padding:14px 8px;text-align:center;
+  }
+  .c-stats .num{font-size:20px;font-weight:800;color:var(--p-accent)}
+  .c-stats .lab{font-size:11.5px;color:var(--p-sub);margin-top:3px;font-weight:600}
+  .c-divider{height:1px;background:var(--p-line);margin:4px 2px}
+
+  /* ---------- inspector ---------- */
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12.5px;font-weight:700;color:var(--sub);margin-bottom:6px}
+  .field input[type="text"],.field textarea{
+    width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel2);
+    padding:10px 12px;min-height:42px;font-size:14.5px;
+  }
+  .field textarea{resize:vertical;min-height:64px;line-height:1.5}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+  .btn-row button{
+    border:1px solid var(--line);background:var(--panel2);border-radius:10px;font-weight:600;font-size:13.5px;padding:9px 6px;
+  }
+  .btn-row button.danger{color:var(--danger);border-color:var(--danger);background:transparent}
+  .btn-row button:disabled{opacity:.4;cursor:default}
+  .no-select{color:var(--sub);font-size:13.5px;line-height:1.65;background:var(--panel2);border-radius:12px;padding:14px}
+  .counts{font-size:12.5px;color:var(--sub);margin-top:14px;line-height:1.7}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%,20px);background:var(--ink);color:var(--bg);
+    font-weight:700;font-size:14px;padding:12px 22px;border-radius:99px;opacity:0;pointer-events:none;
+    transition:.25s;z-index:50;max-width:92vw;text-align:center;box-shadow:var(--shadow);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- game + github ---------- */
+  .goal-wrap{max-width:1320px;margin:0 auto;padding:18px 16px 4px}
+  .goal-head h2{font-size:22px;margin:0 0 6px;letter-spacing:-.01em}
+  .goal-head p{margin:0 0 14px;color:var(--sub);font-size:14px;line-height:1.6;max-width:820px}
+  .game-grid{display:grid;grid-template-columns:minmax(0,470px) minmax(260px,1fr);gap:18px;align-items:start;justify-content:center}
+  .level-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .level-btn{
+    border:2px solid var(--line);background:linear-gradient(var(--panel),var(--panel2));
+    border-radius:99px;padding:7px 16px;font-weight:700;font-size:13.5px;
+    box-shadow:0 3px 0 var(--line);transition:transform .1s,box-shadow .1s;
+  }
+  .level-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+  .level-btn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+  .level-row .restart-btn{
+    margin-left:auto;border:2px solid var(--line);background:linear-gradient(var(--panel),var(--panel2));
+    border-radius:99px;padding:7px 16px;font-weight:700;font-size:13.5px;box-shadow:0 3px 0 var(--line);
+  }
+
+  /* phone scene */
+  .game-phone{
+    position:relative;border-radius:34px;padding:10px;
+    background:linear-gradient(160deg,#333a4a,#14171f 70%);
+    box-shadow:var(--shadow),inset 0 0 0 2px rgba(255,255,255,.09),inset 0 2px 3px rgba(255,255,255,.25);
+    max-width:470px;margin:0 auto;width:100%;
+  }
+  .game-screen{
+    border-radius:26px;overflow:hidden;color:#1c2430;
+    background:linear-gradient(#dceef8,#cfe3ef);
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.5);
+    display:flex;flex-direction:column;position:relative;
+  }
+  .queue-zone{padding:10px 12px 12px;background:linear-gradient(#eef4f8,#dfe9f0)}
+  /* 집에서 나와 줄 서는 승객: 한 번에 최대 20명까지만 보인다.
+     하늘·구름·따뜻한 땅으로 층을 나눠 깊이감을 준다. */
+  .house-scene{
+    position:relative;height:200px;border-radius:16px;overflow:hidden;
+    border:2px solid #b8c9d8;
+    box-shadow:inset 0 3px 0 rgba(255,255,255,.65),inset 0 -14px 20px -12px rgba(110,90,55,.45),0 5px 10px -5px rgba(50,75,100,.4);
+    background:
+      radial-gradient(ellipse 92px 26px at 16% 32px,rgba(255,255,255,.95) 58%,transparent 62%),
+      radial-gradient(ellipse 68px 21px at 58% 20px,rgba(255,255,255,.85) 58%,transparent 62%),
+      radial-gradient(ellipse 116px 29px at 90% 42px,rgba(255,255,255,.65) 58%,transparent 62%),
+      linear-gradient(#93d2f0 0,#cdeffb 104px,#eaf8ff 122px,#ece1c8 122px,#d9cdae 100%);
+  }
+  /* 지붕은 없애고 승객 대기소 건물 몸통을 위쪽 끝까지 늘려 채운다.
+     아래 모서리(122px)와 승객 줄 위치는 그대로라 문·줄 동선은 변하지 않고,
+     간판·창문·문·차양만 늘어난 높이에 맞춰 위아래로 펼쳐 배치한다. */
+  .house{
+    position:absolute;z-index:1;left:4%;right:4%;top:6px;height:116px;
+    background:linear-gradient(100deg,#fffaf0,#f7ead0 68%,#ecd7b2);
+    border:2.5px solid rgba(90,70,50,.5);border-radius:9px;
+    box-shadow:inset -17px 0 0 rgba(160,120,70,.16),inset 0 -9px 0 rgba(160,120,70,.14),
+      inset 3px 3px 0 rgba(255,255,255,.55),9px 13px 17px rgba(70,90,110,.28);
+  }
+  .house .sign{
+    position:absolute;left:6%;top:16px;color:#fff;
+    background:linear-gradient(#558fff,#2f6fed);
+    border:2px solid rgba(255,255,255,.75);
+    font-size:11px;font-weight:900;border-radius:99px;padding:2px 10px;letter-spacing:.02em;
+    box-shadow:0 3px 0 #1d4fa3,inset 0 2px 0 rgba(255,255,255,.45);
+  }
+  .house .windows{position:absolute;left:6%;top:52px;display:flex;gap:8px}
+  .house .windows span{
+    width:36px;height:42px;border-radius:6px;border:2.5px solid rgba(90,70,50,.55);
+    background:
+      linear-gradient(115deg,rgba(255,255,255,.92) 0 27%,transparent 28%),
+      linear-gradient(rgba(255,255,255,.65) 2px,transparent 2px) center/100% 50% no-repeat,
+      linear-gradient(90deg,rgba(255,255,255,.65) 2px,transparent 2px) center/50% 100% no-repeat,
+      linear-gradient(#d2f0fc,#79c2e4);
+    box-shadow:inset 0 -7px 0 rgba(40,90,120,.2),0 3px 4px rgba(90,70,50,.25);
+  }
+  .house .door{
+    position:absolute;left:calc(81.25% - 23px);bottom:0;width:46px;height:80px;
+    background:linear-gradient(95deg,#2e2118,#5d4630 75%,#6b5138);
+    border:3px solid #8a6a4a;border-bottom:0;border-radius:10px 10px 0 0;
+    box-shadow:inset 0 0 17px rgba(0,0,0,.68),inset 5px 0 0 rgba(255,255,255,.07);
+  }
+  .house .awning{
+    position:absolute;left:calc(81.25% - 30px);bottom:80px;width:60px;height:15px;
+    background:
+      linear-gradient(rgba(255,255,255,.4),transparent 55%),
+      repeating-linear-gradient(90deg,#e5484d 0 10px,#fff 10px 20px);
+    border:2px solid rgba(90,30,30,.4);border-radius:7px 7px 4px 4px;
+    box-shadow:0 5px 6px rgba(70,45,30,.35);
+  }
+  /* 남은 승객 배지: 승객 줄(머리 top 155px)과 너무 붙지 않도록 조금 올리되,
+     승객 대기소 건물(아래 모서리 122px)과는 겹치지 않게 124px에 둔다. */
+  .house-count{
+    position:absolute;z-index:4;left:10px;top:124px;
+    background:linear-gradient(#2b3446,#1c2430);color:#fff;font-size:11.5px;font-weight:800;
+    border:2px solid rgba(255,255,255,.65);
+    border-radius:99px;padding:2px 10px;white-space:nowrap;
+    box-shadow:0 3px 0 rgba(20,28,40,.5),inset 0 2px 0 rgba(255,255,255,.25);
+  }
+  .house-count[hidden]{display:none}
+  .queue-line{position:absolute;inset:0;z-index:3}
+  /* 승객 한 명 한 명이 요소로 남아 있어, 앞사람이 타면 줄 전체가 앞으로 당겨진다.
+     참고 이미지처럼 말랑한 점토 인형 느낌: 둥근 머리와 통통한 몸통이 목 경계
+     없이 이어지고, 길고 부드러운 팔다리가 몸통 뒤에서 관절 없이 흘러나온다.
+     색은 그대로 두고 외곽선만 같은 색을 어둡게 한 얇은 선으로 바꿔, 딱딱한
+     검은 테두리 대신 점토 표면의 그늘처럼 보이게 했다. 가만히 서 있을 때도
+     발을 축으로 살짝 눌렸다 늘어나는 스쿼시 모션(어긋난 박자). */
+  .pax{position:absolute;width:19px;height:26px;transform:translateX(-50%);
+    transform-origin:50% 100%;
+    transition:left .3s cubic-bezier(.35,.7,.3,1),top .3s cubic-bezier(.35,.7,.3,1);
+    animation:paxBob 1.9s ease-in-out infinite;animation-delay:var(--d,0s)}
+  .queue-line .pax:nth-child(3n){--d:-.63s}
+  .queue-line .pax:nth-child(3n+1){--d:-1.26s}
+  @keyframes paxBob{
+    0%,100%{transform:translateX(-50%) translateY(0) scale(1.015,.985)}
+    50%{transform:translateX(-50%) translateY(-1.3px) scale(.985,1.03)}
+  }
+  /* 몸통: 어깨에서 배까지 한 덩어리로 부푼 달걀형. 팔·다리 윗부분을 덮어
+     관절 이음매가 보이지 않게 한다. 너비만 기존 14px의 반인 7px로 줄이고
+     높이(13.5px)는 그대로 둔다. */
+  .pax::after{
+    content:"";position:absolute;z-index:1;left:6.5px;right:6.5px;bottom:7.5px;height:11.5px;
+    transition:left .3s,right .3s,bottom .3s,height .3s;
+    border-radius:50% 50% 46% 46%/58% 58% 42% 42%;
+    border:1.3px solid color-mix(in srgb,var(--c) 55%,#20242f);
+    background:
+      radial-gradient(ellipse 70% 55% at 34% 26%,rgba(255,255,255,.5),transparent 70%),
+      linear-gradient(102deg,
+        color-mix(in srgb,var(--c) 62%,#fff) 0%,
+        var(--c) 46%,
+        color-mix(in srgb,var(--c) 74%,#000) 100%);
+    box-shadow:inset 2px 3px 3px rgba(255,255,255,.32),
+      inset -3px -4px 4px rgba(0,0,0,.16),
+      0 3.5px 3px rgba(45,60,75,.35);
+  }
+  /* 둥근 머리: 몸통과 겹쳐 목 없이 이어진다 */
+  .pax::before{
+    content:"";position:absolute;z-index:2;left:50%;top:0;transform:translateX(-50%);
+    width:9.5px;height:9.5px;border-radius:50%;
+    transition:width .3s,height .3s,top .3s;
+    border:1.3px solid color-mix(in srgb,var(--c) 55%,#20242f);
+    background:
+      radial-gradient(circle at 34% 28%,rgba(255,255,255,.75) 0 20%,transparent 55%),
+      linear-gradient(120deg,
+        color-mix(in srgb,var(--c) 52%,#fff),
+        var(--c) 58%,
+        color-mix(in srgb,var(--c) 80%,#000));
+    box-shadow:inset -1.5px -2px 2.5px rgba(0,0,0,.14);
+  }
+  /* 목 그림자는 점토 덩어리 느낌을 끊어서 없앴다 */
+  .pax i{display:none}
+  /* 팔·다리: 같은 색 점토를 길게 늘인 듯한 부드러운 캡슐. 몸통 뒤에서
+     나와 윗부분이 몸통에 가려지므로 어깨·엉덩이에 관절 이음매가 없다.
+     끝은 둥글게 마무리되고, 별도 신발 없이 다리 끝이 그대로 발이 된다.
+     흔들릴 때 길이도 살짝 늘어났다 줄어 말랑한 느낌을 낸다. */
+  .pax .limb,.roof-pax .limb{
+    position:absolute;z-index:0;border-radius:99px;transition:opacity .25s;
+    border:1.2px solid color-mix(in srgb,var(--c) 52%,#20242f);
+    background:linear-gradient(100deg,
+      color-mix(in srgb,var(--c) 68%,#fff) 0%,
+      color-mix(in srgb,var(--c) 92%,#000) 52%,
+      color-mix(in srgb,var(--c) 64%,#000) 100%);
+    box-shadow:inset 1.2px 1.5px 1.5px rgba(255,255,255,.3),
+      inset -1.5px -2px 2px rgba(0,0,0,.14);
+  }
+  .pax .arm-l,.pax .arm-r{
+    top:9.5px;width:5px;height:12px;transform-origin:50% 2.5px;
+  }
+  /* 좁아진 몸통에 팔 윗부분이 계속 겹치도록 팔 위치만 안쪽으로 당긴다 */
+  .pax .arm-l{left:3.5px;animation:armSwayL 1.9s ease-in-out infinite;animation-delay:var(--d,0s)}
+  .pax .arm-r{right:3.5px;animation:armSwayR 1.9s ease-in-out infinite;animation-delay:calc(var(--d,0s) - .95s)}
+  @keyframes armSwayL{
+    0%,100%{transform:rotate(7deg) scaleY(.98)}
+    50%{transform:rotate(17deg) scaleY(1.03)}
+  }
+  @keyframes armSwayR{
+    0%,100%{transform:rotate(-7deg) scaleY(.98)}
+    50%{transform:rotate(-17deg) scaleY(1.03)}
+  }
+  .pax .leg-l,.pax .leg-r{
+    bottom:0;width:5px;height:10.5px;transform-origin:50% 1px;
+  }
+  .pax .leg-l{left:4.75px;animation:legTap 1.9s ease-in-out infinite;animation-delay:var(--d,0s)}
+  .pax .leg-r{right:4.75px;animation:legTap 1.9s ease-in-out infinite;animation-delay:calc(var(--d,0s) - .95s)}
+  @keyframes legTap{
+    0%,100%{transform:translateY(0) scaleY(1)}
+    50%{transform:translateY(-.8px) scaleY(.94)}
+  }
+  /* 집 문에서 이어지는 세로 대기줄: 몸통이 겹쳐 쌓인 모습이 아니라
+     머리들이 줄지어 선 모습으로 보인다. 팔다리는 숨기고 몸통은 머리
+     아래 어깨만 살짝 보이는 높이로 줄이되, 머리 크기(9.5px)와 어깨
+     너비(팔 끝에서 팔 끝까지 12px)는 가로줄 승객과 똑같이 맞춘다.
+     가로줄로 내려오면(door-queue 해제) 몸통·팔다리가 다시 나타난다. */
+  .pax.door-queue .limb{opacity:0}
+  .pax.door-queue::before{width:9.5px;height:9.5px;top:0}
+  .pax.door-queue::after{
+    left:3.5px;right:3.5px;bottom:10.5px;height:6px;
+    border-radius:50% 50% 42% 42%/72% 72% 30% 30%;
+  }
+  /* 맨 앞 승객은 팔다리도 조금 더 신나는 박자로 */
+  .pax.front .limb{animation-duration:.95s}
+  /* 차로 걸어가는 동안은 자연스러운 걸음처럼 같은 쪽 팔과 다리가 엇갈려
+     크게 휘젓는다(왼팔이 앞으로 갈 때 왼다리는 뒤로). 이동 속도와 한 걸음
+     박자(--step, JS가 이동 시간에 맞춰 넣어준다)는 그대로 두고, 팔·다리가
+     흔들리는 각도만 조금 더 키워 걸음이 눈에 더 잘 들어오게 한다. 걸음마다
+     길이도 살짝 늘어났다 줄어 점토처럼 말랑하게 보인다. 몸통의 통통 튀는
+     움직임은 이동 키프레임에 걸음 간격으로 함께 구워 넣는다. */
+  .pax-run .arm-l{animation:walkArmL var(--step,.4s) ease-in-out infinite alternate}
+  .pax-run .arm-r{animation:walkArmR var(--step,.4s) ease-in-out infinite alternate}
+  .pax-run .leg-l{animation:walkLegL var(--step,.4s) ease-in-out infinite alternate}
+  .pax-run .leg-r{animation:walkLegR var(--step,.4s) ease-in-out infinite alternate}
+  @keyframes walkArmL{
+    from{transform:rotate(-50deg) scaleY(1.08)}
+    to{transform:rotate(54deg) scaleY(.93)}
+  }
+  @keyframes walkArmR{
+    from{transform:rotate(50deg) scaleY(1.08)}
+    to{transform:rotate(-54deg) scaleY(.93)}
+  }
+  @keyframes walkLegL{
+    from{transform:rotate(38deg) scaleY(.92)}
+    to{transform:rotate(-38deg) scaleY(1.07)}
+  }
+  @keyframes walkLegR{
+    from{transform:rotate(-38deg) scaleY(.92)}
+    to{transform:rotate(38deg) scaleY(1.07)}
+  }
+  /* 맨 앞 승객: 노란 테두리 강조 없이, 조금 더 신나는 박자만 */
+  .pax.front{animation-duration:.95s}
+  /* 집 문에서 나와 줄 맨 뒤에 서는 승객 */
+  .pax.entering{animation:doorIn .34s ease-out,paxBob 1.9s ease-in-out .34s infinite}
+  @keyframes doorIn{
+    from{opacity:0;transform:translateX(-50%) translateY(4px) scale(.72)}
+    to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+  }
+  /* 맨 앞 승객이 대기 칸 뒤쪽 동선을 따라 걸어가 바로 타는 복제본 */
+  .pax-run{position:absolute;z-index:8;pointer-events:none;transition:none;animation:none;
+    filter:drop-shadow(0 5px 3px rgba(30,45,60,.4))}
+  /* 승리 빵빠레: 안내 텍스트 대신 양쪽 아래에서 색종이가 터져 오른다.
+     결과 카드(overlay)보다 위에 떠서 카드가 나타난 뒤에도 계속 흩날리고,
+     클릭은 통과시켜 다음 레벨 버튼을 바로 누를 수 있다. */
+  .fanfare-layer{
+    position:absolute;inset:0;z-index:12;pointer-events:none;overflow:hidden;
+  }
+  .confetti{
+    position:absolute;left:0;top:0;pointer-events:none;opacity:0;
+    will-change:transform,opacity;
+    box-shadow:0 1px 2px rgba(20,30,45,.25);
+  }
+  .confetti.round{border-radius:50%}
+  .confetti.ribbon{border-radius:99px}
+  .confetti.star{
+    box-shadow:none;
+    clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+  }
+
+  /* 대기 칸 구역: 위쪽 도로는 있어야 한다. 대기 칸 아래를 가로지르는 어두운
+     아스팔트 도로 띠(흰 가장자리 선 + 가운데 차선 점선)를 그대로 살려 두고,
+     차량은 이 도로를 달려 후진 주차하고, 출발할 때도 이 도로로 나간다.
+     도로 중심이 차량 동선의 laneY(대기 칸 아래 27px)와 맞도록 맞췄다.
+     점선 대기 칸(38×86, 28° 회전 시 높이 약 94px)은 아래 모서리가
+     도로 위쪽 흰 선보다 5px 위에 오도록 줄여서 도로를 침범하지 않는다.
+     반대로 주차장 아래쪽 도로 부분은 별도 디자인 없이 대기 공간과 같은
+     색으로 이어진다(.lot-zone). */
+  .bay-zone{
+    background:#7f8896;
+    padding:14px 8px 48px;position:relative;overflow:hidden;
+    box-shadow:inset 0 3px 0 rgba(255,255,255,.4),inset 0 12px 14px -10px rgba(30,42,58,.5);
+  }
+  /* 위쪽 도로 띠 */
+  .bay-zone::before{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:44px;z-index:0;
+    background:linear-gradient(#596372,#454e5c 72%,#3d4552);
+    border-top:3px solid rgba(255,255,255,.88);
+    box-shadow:inset 0 7px 9px rgba(18,26,38,.32),inset 0 -3px 0 rgba(255,255,255,.38);
+  }
+  /* 도로 가운데 차선 점선 */
+  .bay-zone::after{
+    content:"";position:absolute;left:6px;right:6px;bottom:20px;height:4px;z-index:0;
+    border-radius:2px;opacity:.92;
+    background:repeating-linear-gradient(90deg,#ffffff 0 28px,transparent 28px 54px);
+  }
+  /* 대기 칸(영상 분석): 차량보다 길고 좁은 점선 칸이 오른쪽 위로 기울어 있고,
+     차량은 앞이 왼쪽 아래(차선 쪽)를 향하게 후진으로 비스듬히 주차한다. */
+  /* 대기 칸 4개를 가운데로 모아 간격을 좁게 붙인다. */
+  .bay-row{display:flex;justify-content:center;gap:14px;align-items:center;height:96px;position:relative;z-index:1;
+    transition:transform .38s cubic-bezier(.3,.9,.4,1)}
+  /* 제거 부스터의 VIP 칸이 왼쪽 빈 구역에 나타나면 대기 칸들이 오른쪽으로 비켜난다 */
+  .bay-zone.vip-on .bay-row{transform:translateX(30px)}
+  .vip-slot{
+    position:absolute;z-index:2;left:19px;top:62px;width:38px;height:86px;
+    transform:translateY(-50%) rotate(28deg);
+    border:3px dashed #ffd43b;border-radius:13px;display:grid;place-items:center;
+    background:linear-gradient(rgba(255,212,59,.24),rgba(255,170,0,.12));
+    box-shadow:inset 0 -8px 12px rgba(120,80,0,.3),0 0 16px 2px rgba(255,212,59,.45);
+    animation:vipIn .4s cubic-bezier(.2,1.5,.4,1);
+  }
+  .vip-slot[hidden]{display:none}
+  @keyframes vipIn{from{transform:translateY(-50%) rotate(28deg) scale(.5);opacity:0}
+    to{transform:translateY(-50%) rotate(28deg) scale(1);opacity:1}}
+  .vip-label{
+    position:absolute;top:-24px;left:50%;transform:translateX(-50%) rotate(-28deg);
+    background:linear-gradient(#ffe066,#f2b705);color:#5c4300;
+    border:2.5px solid #8a6400;border-radius:99px;padding:2px 13px;
+    font-size:13px;font-weight:900;letter-spacing:.06em;white-space:nowrap;
+    box-shadow:0 3px 0 #8a6400,inset 0 2px 0 rgba(255,255,255,.6);
+  }
+  .bay-slot{
+    flex:none;width:min(38px,18%);height:86px;border:2.5px dashed rgba(255,255,255,.92);border-radius:11px;
+    position:relative;display:grid;place-items:center;transform:rotate(28deg);
+    background:linear-gradient(rgba(255,255,255,.09),rgba(20,30,44,.1));
+    box-shadow:inset 0 -8px 12px rgba(25,38,54,.28),inset 0 3px 5px rgba(255,255,255,.22),
+      0 3px 5px rgba(25,38,54,.3);
+  }
+  .bay-slot.target{
+    border-color:#ffd43b;background:rgba(255,212,59,.2);
+    animation:targetPulse .7s ease-in-out infinite alternate;
+  }
+  @keyframes targetPulse{
+    from{box-shadow:inset 0 0 0 2px rgba(255,212,59,.3),0 0 0 0 rgba(255,212,59,.45)}
+    to{box-shadow:inset 0 0 0 2px rgba(255,212,59,.55),0 0 14px 3px rgba(255,212,59,.5)}
+  }
+  /* 차량 크기는 정원별로 하나로 고정한다: 4명 승용차 26×46, 6명 중형차
+     28×60, 10명 대형버스 31×74. 주차장·이동 중·대기 칸·출발까지 같은
+     크기를 유지하고, 어떤 모션에서도 scale로 키우거나 줄이지 않는다.
+     주차 중에는 위치만 아주 살짝 떨려 엔진이 켜진 듯 살아 있게 한다. */
+  .bay-veh{
+    width:31px;height:74px;position:relative;transform:rotate(180deg);
+    animation:bayIdle 2.3s ease-in-out infinite;
+  }
+  @keyframes bayIdle{
+    0%,100%{transform:rotate(180deg) translateY(0)}
+    50%{transform:rotate(180deg) translateY(.6px)}
+  }
+  /* 차량 아래 두께(단단한 그림자 한 겹) + 부드러운 그림자로 떠 있는 입체감 */
+  .bay-veh svg,.veh svg,.cap-row .mini svg{
+    width:100%;height:100%;display:block;pointer-events:none;
+    filter:drop-shadow(0 3px 0 rgba(24,32,44,.32)) drop-shadow(0 7px 6px rgba(24,32,44,.3));
+  }
+  /* 차에 자리 잡은 승객은 몸통·팔다리 없이 동그란 머리만 보인다.
+     머리 크기(10px)는 대기줄 승객 머리(9.5px)와 비슷하게 맞추고,
+     자리는 차량 중앙에 모이도록 seatPos가 인원수에 맞춰 계산한다. */
+  .roof-pax{position:absolute;width:11px;height:11px;z-index:2;pointer-events:none;
+    transform-origin:50% 100%;
+    animation:roofBob 1.9s ease-in-out infinite}
+  .bay-veh .roof-pax:nth-child(3n){animation-delay:-.63s}
+  .bay-veh .roof-pax:nth-child(3n+1){animation-delay:-1.26s}
+  @keyframes roofBob{
+    0%,100%{transform:translateY(0) scale(1.02,.98)}
+    50%{transform:translateY(-1.1px) scale(.98,1.03)}
+  }
+  .roof-pax::before{
+    content:"";position:absolute;z-index:2;left:50%;top:50%;
+    transform:translate(-50%,-50%);
+    width:10px;height:10px;border-radius:50%;
+    border:1.2px solid color-mix(in srgb,var(--c) 55%,#20242f);
+    background:
+      radial-gradient(circle at 34% 28%,rgba(255,255,255,.75) 0 20%,transparent 55%),
+      linear-gradient(120deg,color-mix(in srgb,var(--c) 52%,#fff),var(--c) 58%,
+        color-mix(in srgb,var(--c) 80%,#000));
+    box-shadow:inset -1.5px -2px 2.5px rgba(0,0,0,.16),
+      0 2.5px 2px rgba(20,30,45,.45);
+  }
+  /* 머리만 보이므로 몸통(::after)과 팔다리는 숨긴다 */
+  .roof-pax::after{content:none}
+  .roof-pax i,.roof-pax .limb{display:none}
+  .roof-pax.pop{animation:roofPop .34s ease-out,roofBob 1.9s ease-in-out .34s infinite}
+  @keyframes roofPop{0%{transform:scale(.4) translateY(-7px)}55%{transform:scale(1.22,.86)}78%{transform:scale(.94,1.1)}100%{transform:none}}
+  /* 주차한 뒤 크기는 그대로, 위치만 살짝 밀렸다 자리 잡는 마무리 */
+  .bay-veh.entering{animation:baySettle .22s ease-out,bayIdle 2.3s ease-in-out .22s infinite}
+  @keyframes baySettle{0%{transform:rotate(180deg) translateY(-3px)}60%{transform:rotate(180deg) translateY(1px)}100%{transform:rotate(180deg) translateY(0)}}
+  /* 정원이 다 찬 차량: 바로 떠나지 않고 약 0.5초 동안 출발 움찔(앞으로
+     두 번 살짝 튀어나갔다가 가라앉는) 모션을 보인 뒤 출발한다.
+     마지막 움찔 위치(translateY 4px)에서 출발 복제본이 이어받는다. */
+  .bay-veh.departing-soon{animation:departFlinch .5s ease-in-out both}
+  @keyframes departFlinch{
+    0%{transform:translateY(0) rotate(180deg)}
+    16%{transform:translateY(2.6px) rotate(180deg)}
+    32%{transform:translateY(.6px) rotate(180deg)}
+    54%{transform:translateY(3.4px) rotate(180deg)}
+    72%{transform:translateY(1.2px) rotate(180deg)}
+    100%{transform:translateY(4px) rotate(180deg)}
+  }
+  /* 달려가는 차량 복제본 + 뒤에 남는 연기/먼지 궤적 */
+  .drive-clone{
+    position:absolute;z-index:7;pointer-events:none;
+    will-change:transform;
+  }
+  .drive-clone svg{
+    width:100%;height:100%;display:block;position:relative;z-index:1;
+    filter:drop-shadow(0 4px 0 rgba(24,32,44,.3)) drop-shadow(0 11px 8px rgba(20,35,50,.38));
+    /* 달리는 동안 차체가 통통 튀는 생동감 (복제본 자체의 이동 모션과 겹쳐 적용) */
+    animation:driveWobble .19s ease-in-out infinite alternate;
+  }
+  @keyframes driveWobble{
+    from{transform:translateY(0) rotate(-.45deg)}
+    to{transform:translateY(-1.1px) rotate(.45deg)}
+  }
+  .drive-clone .roof-pax{z-index:2}
+  .smoke-puff{
+    position:absolute;z-index:6;pointer-events:none;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,255,255,.95) 0 45%,rgba(255,255,255,0) 72%);
+    animation:smokePuff .72s ease-out forwards;
+  }
+  @keyframes smokePuff{
+    from{transform:translate(-50%,-50%) scale(.4);opacity:.92}
+    to{transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,-14px))) scale(1.65);opacity:0}
+  }
+  /* 리믹스: 차량이 무지개빛으로 반짝이며 통통 튀고, 별 반짝임이 흩날린다 */
+  .lot.remix-flash .veh{animation:remixBounce .74s ease-in-out}
+  .lot.remix-flash .veh svg{animation:remixRainbow .74s ease-in-out}
+  @keyframes remixBounce{
+    0%{transform:rotate(0deg)}30%{transform:translateY(-3px) rotate(-2.5deg)}
+    55%{transform:translateY(1px) rotate(2.5deg)}100%{transform:rotate(0deg)}
+  }
+  @keyframes remixRainbow{
+    0%{filter:hue-rotate(0deg) saturate(1.6) brightness(1.15) drop-shadow(0 3px 0 rgba(24,32,44,.32))}
+    50%{filter:hue-rotate(180deg) saturate(2.6) brightness(1.4) drop-shadow(0 0 9px rgba(255,255,255,.85))}
+    100%{filter:hue-rotate(360deg) saturate(1.6) brightness(1.15) drop-shadow(0 3px 0 rgba(24,32,44,.32))}
+  }
+  .sparkle{
+    position:absolute;z-index:9;pointer-events:none;background:var(--sc,#ffd43b);
+    clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+    filter:drop-shadow(0 0 5px var(--sc,#ffd43b));
+    animation:sparklePop .72s ease-out forwards;
+  }
+  @keyframes sparklePop{
+    0%{transform:translate(-50%,-50%) scale(0) rotate(0deg);opacity:0}
+    35%{transform:translate(-50%,-60%) scale(1.25) rotate(80deg);opacity:1}
+    100%{transform:translate(-50%,-130%) scale(.2) rotate(190deg);opacity:0}
+  }
+  /* 정렬: 색이 바뀐 앞쪽 승객이 번쩍이며 통통 튄다 */
+  .pax.sort-flash{animation:sortPop .55s ease-out,paxBob 1.9s ease-in-out .55s infinite}
+  @keyframes sortPop{
+    0%{transform:translateX(-50%) scale(1);filter:brightness(2.2) saturate(2)}
+    45%{transform:translateX(-50%) translateY(-6px) scale(.88,1.18);filter:brightness(1.5)}
+    100%{transform:translateX(-50%) scale(1);filter:none}
+  }
+  /* 제거 부스터 헬기: 둥근 몸통, 빠르게 도는 로터, 케이블 끝 집게 */
+  .heli{
+    position:absolute;left:0;top:0;z-index:10;width:106px;height:64px;pointer-events:none;
+    filter:drop-shadow(0 9px 7px rgba(20,35,50,.4));
+    will-change:transform;
+  }
+  .heli svg.body{width:100%;height:100%;display:block;overflow:visible}
+  .heli .rotor{transform-box:fill-box;transform-origin:center;
+    animation:rotorSpin .09s ease-in-out infinite alternate}
+  @keyframes rotorSpin{from{transform:scaleX(1)}to{transform:scaleX(.14)}}
+  .heli-cable{
+    position:absolute;left:calc(42% - 2px);top:47px;width:4px;height:8px;
+    background:repeating-linear-gradient(0deg,#2b3446 0 4px,#55637a 4px 8px);
+    border-radius:2px;
+  }
+  .heli-claw{position:absolute;left:42%;top:52px;width:38px;height:28px;transform:translateX(-50%)}
+  .heli-claw svg{width:100%;height:100%;display:block;overflow:visible}
+  .heli-claw .arm-l,.heli-claw .arm-r{transform-box:fill-box;transition:transform .18s ease-in}
+  .heli-claw .arm-l{transform-origin:90% 0}
+  .heli-claw .arm-r{transform-origin:10% 0}
+  .heli-claw.grabbed .arm-l{transform:rotate(24deg)}
+  .heli-claw.grabbed .arm-r{transform:rotate(-24deg)}
+  .bay-row.shake{animation:shakeX .35s}
+  @keyframes shakeX{0%,100%{transform:none}25%{transform:translateX(-5px)}55%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
+
+  /* 방금 줄인 아래 여백만 이전 버전(80px)으로 되돌리고, 위 여백은
+     줄인 상태(4px)로 유지한다. 아래쪽(↓)으로 빠져나오는 차량은 주차장 아래
+     26px 지점(belowY)을 지나 돌아 올라가며, 버튼 구역 위에서
+     한 번 더 막아 둔다. 밑 도로 부분은 별도 디자인 없이 차 대기 공간
+     (주차장)과 같은 색으로 이어지게 칠한다. */
+  .lot-zone{
+    position:relative;
+    padding:4px 12px 80px;
+    background:
+      radial-gradient(ellipse 120% 90% at 50% 0%,rgba(255,255,255,.35),transparent 60%),
+      linear-gradient(#c9d6e0,#a9bcc9);
+    box-shadow:inset 0 12px 14px -10px rgba(40,60,80,.4);
+  }
+  /* 버스 바로 뒤 배경 사각형 없이, 차량이 배경 위에 바로 놓인다 */
+  .lot{
+    position:relative;max-width:100%;margin:0 auto;background:transparent;
+  }
+  .veh{
+    position:absolute;border:0;background:transparent;padding:0;
+    cursor:pointer;min-height:0;transition:transform .15s,opacity .2s;
+    display:grid;place-items:center;
+  }
+  /* 차량은 정해진 격자 형태 없이 실제 크기대로 서로 2px 간격으로
+     맞붙여 밀착 배치된다. 차량 자체 크기는 대기 칸과 같은 고정
+     크기(승용차 26×46·중형차 28×60·대형버스 31×74)라 이동 중에도
+     크기가 변하지 않는다. */
+  .veh svg{width:100%;height:100%;transition:transform .15s,filter .15s}
+  /* 누를 수 있는 차량은 살짝 떠오르고, 누르면 눌리는 느낌 */
+  .veh:hover svg{
+    transform:translateY(-2px);
+    filter:drop-shadow(0 5px 0 rgba(24,32,44,.3)) drop-shadow(0 12px 9px rgba(24,32,44,.32));
+  }
+  .veh:active svg{transform:translateY(1px)}
+  /* 막힌 차량이 앞차에 부딪히고 후진하는 동안 다른 차량 위로 떠서
+     앞차와 살짝 겹치는 순간이 자연스럽게 보인다 */
+  .veh.bumping{z-index:5}
+  .veh.remix-in{animation:remixIn .45s ease-out}
+  @keyframes remixIn{from{opacity:0}to{opacity:1}}
+  .lot.remove-mode .veh svg{outline:2px dashed rgba(242,183,5,.9);outline-offset:1px}
+
+  /* 하단 안내 텍스트는 기본 화면 위에 겹쳐서만 나타났다 사라진다.
+     흐름에서 빼 두어 텍스트가 떠도 아래 부스터 3버튼이 밑으로 밀리지 않고,
+     배경 띠 없이 주차장 아래쪽 빈 공간 위에 텍스트만 보인다. */
+  .game-msg{
+    position:absolute;left:0;right:0;bottom:88px;z-index:7;pointer-events:none;
+    min-height:24px;text-align:center;font-weight:800;font-size:14px;margin:0;
+    padding:10px 14px 2px;color:#33475c;
+    text-shadow:0 1px 0 rgba(255,255,255,.55),0 0 6px rgba(255,255,255,.45);
+    opacity:0;visibility:hidden;transition:opacity .25s ease,visibility .25s;
+  }
+  .game-msg.show{opacity:1;visibility:visible}
+  .game-msg.warn{color:#000}
+  /* "더이상 주차공간이 없습니다 😢"는 하단 문구가 아니라 게임 화면 중앙에
+     텍스트 배경(어두운 배지)과 함께 뜬다. 제거 부스터를 눌러야 하므로
+     클릭은 통과시킨다. */
+  .center-msg{
+    position:absolute;left:50%;top:50%;z-index:7;pointer-events:none;
+    transform:translate(-50%,-50%) scale(.82);
+    max-width:86%;text-align:center;white-space:nowrap;
+    background:linear-gradient(#2b3446,#1c2430);color:#fff;
+    border:2.5px solid rgba(255,255,255,.75);border-radius:18px;
+    padding:15px 22px;font-size:17px;font-weight:900;letter-spacing:-.01em;
+    box-shadow:0 6px 0 rgba(15,22,34,.5),0 20px 38px rgba(15,22,34,.45),
+      inset 0 2px 0 rgba(255,255,255,.28);
+    opacity:0;visibility:hidden;
+    transition:opacity .22s ease,transform .22s cubic-bezier(.2,1.45,.4,1),visibility .22s;
+  }
+  .center-msg.show{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1)}
+  @media (max-width:400px){.center-msg{font-size:15px;padding:13px 16px}}
+  .booster-row{display:flex;gap:10px;padding:8px 14px 16px;background:#a9bcc9}
+  .booster{
+    flex:1;position:relative;border:2.5px solid #14532d;border-radius:16px;
+    background:linear-gradient(#43c26e,#1e7a3f 78%);
+    color:#fff;font-weight:800;font-size:14.5px;padding:8px 4px 6px;min-height:64px;
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+    box-shadow:0 5px 0 #14532d,inset 0 2.5px 0 rgba(255,255,255,.45),0 9px 12px -6px rgba(20,60,35,.5);
+    text-shadow:0 2px 0 rgba(10,50,25,.35);
+    transition:transform .1s,box-shadow .1s;
+  }
+  .booster:active:not(:disabled){
+    transform:translateY(3px);
+    box-shadow:0 2px 0 #14532d,inset 0 2.5px 0 rgba(255,255,255,.45);
+  }
+  .booster svg{width:24px;height:24px;filter:drop-shadow(0 2px 0 rgba(10,50,25,.4))}
+  /* 제거 버튼 아이콘은 게임에 실제로 나타나는 헬기(노란 몸통·주황 꼬리·
+     빨간 꼬리날개·하늘색 조종석·로터)와 케이블 끝 집게를 그대로 축소한
+     모습이다. 가로로 넓은 헬기라 너비를 넓히고, 높이가 늘어난 만큼
+     위아래 여백을 줄여 버튼 높이는 다른 버튼과 같게 유지한다. */
+  .booster svg.heli-icon{width:40px;height:30px;margin:-3px 0}
+  /* 리믹스 화살표는 무지개빛 그라데이션으로 칠하고 크기를 약간 키운 뒤,
+     옆에 노란 승용차 한 대를 비스듬히 붙인다. 가로로 넓어진 만큼 높이는
+     늘리고 위아래 여백을 줄여 버튼 높이는 다른 버튼과 같게 유지하고,
+     오른쪽 숫자 배지와 겹치지 않도록 살짝 왼쪽으로 옮긴다. 초록 버튼
+     위에서도 색이 묻히지 않도록 어두운 그림자를 조금 더 진하게 준다. */
+  .booster svg.remix-icon{width:55px;height:32px;margin:-4px 0;transform:translateX(-4px);
+    filter:drop-shadow(0 1.5px 0 rgba(10,50,25,.75)) drop-shadow(0 0 2px rgba(10,50,25,.45))}
+  /* 정렬 아이콘: 왼쪽에 굵은 화살표 두 개(위 짙은 초록·아래 주황),
+     오른쪽에 노란 승객 한 명. 숫자 배지와 겹치지 않게 살짝 왼쪽으로. */
+  .booster svg.sort-icon{width:52px;height:32px;margin:-4px 0;transform:translateX(-3px);
+    filter:drop-shadow(0 1.5px 0 rgba(10,50,25,.75)) drop-shadow(0 0 2px rgba(10,50,25,.45))}
+  /* 숫자 배지는 버튼 바깥 배경에 붙지 않도록 버튼 안쪽 오른쪽 위에 작게 둔다 */
+  .booster .count{
+    position:absolute;top:5px;right:6px;color:#0b3d1e;border:2px solid #14532d;
+    background:radial-gradient(circle at 35% 28%,#a9f2b8,#51cf66 72%);
+    width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:900;
+    box-shadow:0 2px 3px rgba(20,60,35,.35);
+  }
+  .booster:disabled{opacity:.45;cursor:default;box-shadow:none}
+  .booster.active{outline:3px solid #f2b705;outline-offset:2px}
+
+  .game-overlay{
+    position:absolute;inset:0;background:rgba(18,26,38,.62);display:none;place-items:center;z-index:8;padding:22px;
+  }
+  .game-overlay.show{display:grid}
+  .game-overlay .card{
+    background:linear-gradient(#ffffff,#eef4f9);border:3px solid #1c2430;border-radius:22px;
+    padding:28px 26px;text-align:center;max-width:320px;width:100%;
+    box-shadow:0 8px 0 rgba(15,22,34,.55),0 22px 44px rgba(0,0,0,.4);
+    animation:cardPop .34s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes cardPop{from{transform:scale(.8) translateY(18px);opacity:0}to{transform:none;opacity:1}}
+  .game-overlay h3{margin:0 0 8px;font-size:25px;letter-spacing:-.01em}
+  .game-overlay p{margin:0 0 18px;color:#5b6a7a;font-size:14px;line-height:1.6}
+  /* 승리 카드에는 설명 문구를 넣지 않으므로 빈 문단은 자리도 차지하지 않는다 */
+  .game-overlay p:empty{display:none}
+  .game-overlay button{width:100%;border:0;border-radius:12px;padding:14px;font-weight:900;font-size:15.5px;background:#2f9e57;color:#fff;margin-top:8px}
+  .game-overlay button.ghost{background:#eef3f7;color:#1c2430}
+
+  .rules-panel h2{font-size:16px;margin:0 0 10px}
+  .rules-list{margin:0;padding-left:19px;color:var(--sub);font-size:13.5px;line-height:1.8}
+  .rules-list b{color:var(--ink)}
+  .cap-legend{display:flex;flex-direction:column;gap:9px;margin:14px 0 4px}
+  .cap-row{display:flex;align-items:center;gap:11px;font-size:13.5px;font-weight:700}
+  .cap-row .mini{flex:none}
+  .cap-row small{color:var(--sub);font-weight:600}
+  .wide-btn{width:100%;border:1px solid var(--line);background:var(--panel2);border-radius:12px;font-weight:700;padding:11px;margin-top:12px}
+  .wide-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  .gh-head{margin:30px 0 6px;font-size:22px;letter-spacing:-.01em}
+  .gh-sub{margin:0 0 14px;color:var(--sub);font-size:14px;line-height:1.6;max-width:820px}
+  .gh-status{
+    border:1.5px solid var(--accent);border-radius:14px;padding:14px 17px;font-size:14px;line-height:1.65;
+    background:var(--panel);margin-bottom:14px;
+  }
+  .gh-status b{color:var(--accent)}
+  .gh-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+  .goal-wrap .panel{min-width:0}
+  .code-pre{max-width:100%}
+  .repo-btn{
+    display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel2);
+    border-radius:12px;padding:11px 14px;margin-bottom:8px;font-weight:800;font-size:14.5px;
+  }
+  .repo-btn small{display:block;font-weight:500;color:var(--sub);font-size:12.5px;margin-top:2px;line-height:1.5}
+  .repo-btn[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .code-pre{
+    background:#171a26;color:#dbe4ff;border-radius:12px;padding:15px 17px;font-size:13px;line-height:1.7;
+    margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    white-space:pre-wrap;word-break:break-all;
+  }
+  .readme-area{
+    width:100%;min-height:300px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);
+    padding:14px;font-size:13px;line-height:1.65;resize:vertical;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  .gh-list{margin:0;padding-left:20px;font-size:13.5px;line-height:1.8;color:var(--sub)}
+  .gh-list b{color:var(--ink)}
+  .dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+  .dl-grid button{border:1px solid var(--line);background:var(--panel2);border-radius:11px;font-weight:700;font-size:13.5px;padding:11px 8px}
+  .dl-grid button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .zip-box{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;
+    border:1.5px solid var(--accent);border-radius:14px;padding:16px 18px;background:var(--panel);margin-bottom:14px}
+  .zip-box p{margin:0;color:var(--sub);font-size:14px;line-height:1.65;max-width:620px}
+  .zip-box p b{color:var(--ink)}
+  .zip-dl{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:900;
+    font-size:15px;border-radius:12px;padding:14px 20px;white-space:nowrap}
+  .zip-dl small{display:block;font-weight:600;font-size:12px;opacity:.85;margin-top:2px}
+  .studio-head{max-width:1320px;margin:0 auto;padding:28px 16px 0}
+  .studio-head h2{font-size:22px;margin:0 0 6px}
+  .studio-head p{margin:0;color:var(--sub);font-size:14px;line-height:1.6}
+
+  @media (max-width:980px){
+    .game-grid,.gh-grid{grid-template-columns:minmax(0,1fr)}
+    .dl-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    .goal-wrap{padding:14px 12px 2px}
+    .studio-head{padding:24px 12px 0}
+    .studio{
+      grid-template-columns:1fr;
+      grid-template-areas:"canvas" "palette" "inspector";
+      padding:0 12px 22px;
+    }
+    .toolbar{padding:12px 12px 10px}
+    #appName{width:140px}
+    .phone{height:min(730px,190vw)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important}
+    .bay-veh,.bay-veh.entering,.bay-veh.departing-soon,.roof-pax,.roof-pax.pop,.smoke-puff,
+    .pax,.pax.sort-flash,.pax .limb,.roof-pax .limb,.drive-clone svg,.bay-slot.target,.vip-slot,
+    .lot.remix-flash .veh,.lot.remix-flash .veh svg,.sparkle,.heli .rotor{animation:none}
+    .pax{transition:none}
+  }
+
+  /* ---------- 수정과정 타임라인 ---------- */
+  .hist-wrap{margin:44px 0 8px}
+  .hist-head h2{font-size:clamp(24px,4vw,34px);margin:0 0 8px;letter-spacing:-.02em}
+  .hist-head h2 .accent{color:var(--accent)}
+  .hist-lede{color:var(--sub);line-height:1.7;margin:0;max-width:46em}
+  .hist-lede b{color:var(--ink)}
+  .hist-top{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:22px;align-items:start;margin-top:20px}
+  .hist-rules{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+  .hist-rules h3{margin:0 0 10px;font-size:15px}
+  .hist-rules ul{margin:0;padding-left:18px;color:var(--sub);line-height:1.75;font-size:14px}
+  .hist-rules b{color:var(--ink)}
+  .hist-full{margin:0}
+  .hist-full video{display:block;width:100%;aspect-ratio:486/740;object-fit:cover;background:#20242f;border-radius:14px;border:1px solid var(--line)}
+  .hist-full figcaption,.hist-media figcaption{font-size:12.5px;color:var(--sub);margin-top:7px;line-height:1.5}
+  .hist-filters{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 4px}
+  .hist-filters button{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:7px 15px;font-weight:700;color:var(--sub)}
+  .hist-filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .hist-phase{margin:38px 0 0}
+  .hist-phase-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:3px solid var(--ink);padding-bottom:10px}
+  .hist-phase-head .no{font-weight:900;font-size:13px;color:#fff;background:#e5484d;border-radius:8px;padding:3px 10px}
+  .hist-phase-head h3{margin:0;font-size:clamp(20px,3.4vw,26px)}
+  .hist-phase-head p{margin:0;width:100%;color:var(--sub);font-size:14px;line-height:1.6}
+  .hist-timeline{list-style:none;margin:0;padding:24px 0 0;position:relative}
+  .hist-timeline::before{content:"";position:absolute;left:19px;top:32px;bottom:12px;width:4px;border-radius:4px;
+    background:repeating-linear-gradient(var(--line) 0 10px,transparent 10px 18px)}
+  .hist-step{position:relative;padding:0 0 22px 62px}
+  .hist-step[hidden]{display:none}
+  .hist-node{position:absolute;left:0;top:2px;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;
+    font-weight:900;font-size:15px;color:#fff;background:var(--accent);border:3px solid var(--panel);box-shadow:0 4px 14px rgba(0,0,0,.22)}
+  .hist-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px 16px;box-shadow:0 8px 24px rgba(23,26,38,.07)}
+  .hist-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .hist-card h4{margin:0;font-size:18px;line-height:1.4}
+  .hist-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;padding:4px 11px;border-radius:99px;white-space:nowrap}
+  .hist-badge.user{background:#d9f2ec;color:#0b5f57}
+  .hist-badge.builder{background:#fdf0c2;color:#7a5a00}
+  @media (prefers-color-scheme:dark){
+    .hist-badge.user{background:#123f3a;color:#8fe8d8}
+    .hist-badge.builder{background:#4a3d10;color:#ffd95e}
+  }
+  .hist-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px 26px;margin-top:12px}
+  .hist-cols h5{margin:0 0 4px;font-size:12.5px;letter-spacing:.04em}
+  .hist-cols .prob h5{color:var(--danger)}
+  .hist-cols .fix h5{color:var(--accent)}
+  .hist-cols p{margin:0;font-size:14.5px;color:var(--sub);line-height:1.65}
+  .hist-cols b{color:var(--ink)}
+  .hist-media{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin:16px 0 2px;max-width:760px}
+  .hist-media figure{margin:0}
+  .hist-media .tag{display:inline-block;font-size:12px;font-weight:900;padding:3px 10px;border-radius:7px;margin-bottom:7px;background:var(--panel2);color:var(--sub)}
+  .hist-media .tag.after{background:#d9f2ec;color:#0b5f57}
+  .hist-media .tag.vid{background:#ffe3e3;color:#9c2323}
+  @media (prefers-color-scheme:dark){
+    .hist-media .tag.after{background:#123f3a;color:#8fe8d8}
+    .hist-media .tag.vid{background:#4a1d1d;color:#ffb3b3}
+  }
+  .hist-media img,.hist-media video{display:block;width:100%;aspect-ratio:486/740;object-fit:cover;background:var(--panel2);
+    border-radius:12px;border:1px solid var(--line)}
+  .hist-status{margin:14px 0 0;padding-top:11px;border-top:1px dashed var(--line);font-size:13.5px;color:var(--sub);line-height:1.6}
+  .hist-status b{color:var(--ink)}
+  .hist-closing{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+  .hist-closing h3{margin:0 0 8px;font-size:18px}
+  .hist-closing p{margin:0;color:var(--sub);line-height:1.7;font-size:14.5px}
+  .hist-closing b{color:var(--ink)}
+  @media (max-width:720px){
+    .hist-top{grid-template-columns:1fr}
+    .hist-full{max-width:260px;margin:0 auto;width:100%}
+    .hist-cols{grid-template-columns:1fr;gap:12px}
+    .hist-step{padding-left:52px}
+    .hist-node{width:36px;height:36px;font-size:13px}
+    .hist-timeline::before{left:16px}
+    .hist-card{padding:15px 15px 13px}
+    .hist-media{grid-template-columns:1fr 1fr}
+    .hist-media figure.vidfig{grid-column:1/-1;max-width:280px;margin:0 auto;width:100%}
+  }
+</style>
+</head>
+<body>
+<main style="max-width:1080px;margin:0 auto;padding:22px 16px 40px">
+<h1 style="font-size:24px;margin:0 0 6px">버스 나가신다</h1>
+<p style="color:var(--sub);margin:0 0 16px;line-height:1.6;font-size:14px">주차장 차량을 눌러 점선 대기 칸으로 보내면 집에서 나와 줄 선 승객(최대 20명까지 보여요) 중 같은 색 승객이 탑승해요. 화살표 방향이 막힌 차량은 나갈 수 없고, 대기 칸이 꽉 찼는데 승객이 남으면 실패예요.</p>
+<div class="game-grid">
+    <div>
+      <div class="level-row" id="levelRow" role="group" aria-label="레벨 선택"></div>
+      <div class="game-phone">
+        <div class="game-screen" id="gameScreen">
+          <div class="queue-zone">
+            <div class="house-scene">
+              <div class="house" aria-hidden="true">
+                <span class="sign">승객 대기소</span>
+                <span class="windows"><span></span><span></span><span></span></span>
+                <span class="awning"></span>
+                <span class="door"></span>
+              </div>
+              <div class="house-count" id="houseCount" hidden></div>
+              <div class="queue-line" id="queueLine" aria-label="집에서 나와 줄 선 승객, 한 번에 최대 20명까지 보임"></div>
+            </div>
+          </div>
+
+          <div class="bay-zone" id="bayZone">
+            <div class="vip-slot" id="vipSlot" hidden aria-label="VIP 칸"><span class="vip-label">VIP</span></div>
+            <div class="bay-row" id="bayRow" aria-label="점선 대기 칸 4개"></div>
+          </div>
+
+          <div class="lot-zone">
+            <div class="lot" id="lot" aria-label="차량 주차장"></div>
+          </div>
+
+          <p class="game-msg" id="gameMsg" role="status"></p>
+
+          <div class="booster-row">
+            <button type="button" class="booster" id="boosterRemix">
+              <span class="count" id="countRemix">3</span>
+              <svg class="remix-icon" viewBox="-2 0 72 42" aria-hidden="true"><defs><linearGradient id="remixRainbow" gradientUnits="userSpaceOnUse" x1="2" y1="8" x2="32" y2="34"><stop offset="0" stop-color="#ff3b30"/><stop offset=".2" stop-color="#ff9500"/><stop offset=".4" stop-color="#ffd60a"/><stop offset=".58" stop-color="#32d74b"/><stop offset=".76" stop-color="#32ade6"/><stop offset=".9" stop-color="#5e5ce6"/><stop offset="1" stop-color="#bf5af2"/></linearGradient></defs><g transform="translate(-1.5 0)" fill="none" stroke="url(#remixRainbow)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13.5h4l13 15h8"/><path d="M24.5 24l5 4.5-5 4.5"/><path d="M4 28.5h4l4-4.5M17 18l4-4.5h8"/><path d="M24.5 9l5 4.5-5 4.5"/></g><g transform="translate(50.5 21) rotate(34)"><rect x="-10.2" y="-11" width="3.6" height="7.5" rx="1.8" fill="#22262e" stroke="#14181f" stroke-width="1.2"/><rect x="6.6" y="-11" width="3.6" height="7.5" rx="1.8" fill="#22262e" stroke="#14181f" stroke-width="1.2"/><rect x="-10.2" y="5" width="3.6" height="7.5" rx="1.8" fill="#22262e" stroke="#14181f" stroke-width="1.2"/><rect x="6.6" y="5" width="3.6" height="7.5" rx="1.8" fill="#22262e" stroke="#14181f" stroke-width="1.2"/><rect x="-10.6" y="-7.5" width="3.2" height="4.6" rx="1.6" fill="#d9a40a" stroke="#7a5a00" stroke-width="1.2"/><rect x="7.4" y="-7.5" width="3.2" height="4.6" rx="1.6" fill="#d9a40a" stroke="#7a5a00" stroke-width="1.2"/><path d="M-4.5-16h9q4 .5 4.5 6v22q0 4-4.5 4h-9Q-9 16-9 12V-10q.5-5.5 4.5-6Z" fill="#ffd43b" stroke="#7a5a00" stroke-width="2" stroke-linejoin="round"/><path d="M-7.2-9v20q0 3 3 3h-1.3Q-7.2 14-7.2 11Z" fill="#ffffff" opacity=".35"/><path d="M7.2-9v20q0 3-3 3h1.3q1.7 0 1.7-3Z" fill="#000000" opacity=".14"/><path d="M-6.5-6h13L5-1H-5Z" fill="#a9def3" stroke="#23465c" stroke-width="1.4" stroke-linejoin="round"/><path d="M-3.5-5.2 0-1.8h2.2L-1.3-5.2Z" fill="#ffffff" opacity=".65"/><rect x="-5" y="0" width="10" height="7" rx="2.5" fill="#ffe066" stroke="rgba(0,0,0,.28)" stroke-width="1.2"/><path d="M0 6V2.2M-2.1 4.2 0 2l2.1 2.2" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M-5 8h10l1.5 4h-13Z" fill="#a9def3" stroke="#23465c" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="-5" cy="-13.4" rx="2.3" ry="1.7" fill="#fff6c4" stroke="#7a5a00" stroke-width="1.1"/><ellipse cx="5" cy="-13.4" rx="2.3" ry="1.7" fill="#fff6c4" stroke="#7a5a00" stroke-width="1.1"/><rect x="-7" y="13.8" width="3.6" height="1.9" rx=".95" fill="#d63a3a" stroke="#7a5a00" stroke-width="1"/><rect x="3.4" y="13.8" width="3.6" height="1.9" rx=".95" fill="#d63a3a" stroke="#7a5a00" stroke-width="1"/></g></svg>
+              리믹스
+            </button>
+            <button type="button" class="booster" id="boosterRemove">
+              <span class="count" id="countRemove">2</span>
+              <svg class="heli-icon" viewBox="-8 0 128 96" aria-hidden="true"><path d="M68,33 L110,23 L112,32 L72,45 Z" fill="#e08a1e" stroke="#20242f" stroke-width="5" stroke-linejoin="round"/><path d="M106,11 L117,9 L115,35 L104,33 Z" fill="#d64545" stroke="#20242f" stroke-width="5" stroke-linejoin="round"/><ellipse cx="44" cy="40" rx="36" ry="25" fill="#f6b73c" stroke="#20242f" stroke-width="6"/><path d="M12,50 Q44,70 76,50 Q70,64 44,65 Q18,64 12,50 Z" fill="#d98a1c" opacity=".75"/><ellipse cx="34" cy="23" rx="18" ry="6.5" fill="#ffffff" opacity=".45" transform="rotate(-11 34 23)"/><ellipse cx="24" cy="36" rx="16" ry="14" fill="#a9def3" stroke="#20242f" stroke-width="5.5"/><ellipse cx="17" cy="29" rx="6.5" ry="3.4" fill="#ffffff" opacity=".92" transform="rotate(-26 17 29)"/><circle cx="59" cy="34" r="6.5" fill="#a9def3" stroke="#20242f" stroke-width="4.5"/><rect x="41" y="7" width="6" height="11" rx="2" fill="#2b3446"/><ellipse cx="44" cy="7" rx="51" ry="4.4" fill="#2b3446" opacity=".88"/><circle cx="44" cy="7" r="4.6" fill="#20242f"/><path d="M31,61 L26,68 M57,61 L62,68 M15,68 H74" stroke="#20242f" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M44,65 V76" stroke="#2b3446" stroke-width="5" stroke-linecap="round"/><rect x="38.5" y="74" width="11" height="8" rx="2.5" fill="#2b3446" stroke="#14181f" stroke-width="2.5"/><path d="M40,80 C31,85 28.5,90 33,95" stroke="#2b3446" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M48,80 C57,85 59.5,90 55,95" stroke="#2b3446" stroke-width="5.5" fill="none" stroke-linecap="round"/></svg>
+              제거
+            </button>
+            <button type="button" class="booster" id="boosterSort">
+              <span class="count" id="countSort">3</span>
+              <svg class="sort-icon" viewBox="0 0 64 42" aria-hidden="true"><path d="M4 9h14V6l13 6.5L18 19v-3H4Z" fill="#0b662f" stroke="#063d1e" stroke-width="1.8" stroke-linejoin="round"/><path d="M6 10.8h10.5" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity=".35"/><path d="M31 26H17v-3L4 29.5 17 36v-3h14Z" fill="#f08c00" stroke="#8a4b00" stroke-width="1.8" stroke-linejoin="round"/><path d="M29 27.8H18.5" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity=".4"/><g stroke="#7a5a00" stroke-width="1.8" stroke-linejoin="round"><rect x="38.9" y="16" width="5" height="13" rx="2.5" fill="#f2b705" transform="rotate(12 41.4 17)"/><rect x="50.1" y="16" width="5" height="13" rx="2.5" fill="#f2b705" transform="rotate(-12 52.6 17)"/><rect x="42.1" y="29" width="5" height="10" rx="2.5" fill="#f2b705"/><rect x="46.9" y="29" width="5" height="10" rx="2.5" fill="#f2b705"/><path d="M47 15c4.4 0 5.9 4.5 5.9 9.5 0 5-2.5 8-5.9 8s-5.9-3-5.9-8c0-5 1.5-9.5 5.9-9.5Z" fill="#ffd43b"/><circle cx="47" cy="10" r="6.8" fill="#ffd43b"/></g><ellipse cx="44.2" cy="7.4" rx="2.6" ry="1.7" fill="#ffffff" opacity=".65" transform="rotate(-24 44.2 7.4)"/><ellipse cx="44" cy="20" rx="2.1" ry="3.6" fill="#ffffff" opacity=".35" transform="rotate(-14 44 20)"/></svg>
+              정렬
+            </button>
+          </div>
+
+          <div class="center-msg" id="centerMsg" role="status" aria-live="polite"></div>
+
+          <div class="game-overlay" id="gameOverlay">
+            <div class="card">
+              <h3 id="overlayTitle"></h3>
+              <p id="overlayText"></p>
+              <button type="button" id="overlayNext">다음 레벨로</button>
+              <button type="button" class="ghost" id="overlayRetry">이 레벨 다시 하기</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel rules-panel">
+      <h2>게임 규칙</h2>
+      <ul class="rules-list">
+        <li>주차장 차량을 누르면 <b>점선 대기 칸</b>으로 올라가요. 단, <b>화살표 방향</b>으로 길이 막혀 있으면 나갈 수 없어요. 바깥쪽 차량부터 빼내세요.</li>
+        <li>승객은 <b>집 같은 건물</b>에서 나와 줄을 서요. 한 번에 보이는 승객은 <b>최대 20명</b>이고, 그 뒤 승객은 집 안에 있어 색을 알 수 없어요. 앞사람이 타면 한 명씩 새로 나와요.</li>
+        <li><b>맨 앞 승객과 같은 색 차량</b>이 대기 칸에 와야만 승객 수가 줄어요. 예를 들어 맨 앞이 노랑이면 노랑 차량이 와야 하고, 다른 색 차량만 오면 승객 수는 그대로예요. 뒷사람도 맨 앞사람이 탄 뒤에야 탈 수 있어요.</li>
+        <li>정원이 다 차면 차량은 잠깐 움찔한 뒤 출발하고 대기 칸이 다시 비어요. 차가 대기 칸으로 가는 중에도 다음 차량을 눌러 바로 보낼 수 있어요.</li>
+        <li><b>모든 승객</b>이 탑승하면 승리, 승객이 남았는데 <b>대기 칸이 꽉 차면</b> 실패예요.</li>
+        <li>레벨이 오를수록 차량·색깔·승객이 늘어나 더 머리를 써야 해요.</li>
+      </ul>
+      <div class="cap-legend" aria-label="차량 정원">
+        <div class="cap-row"><span class="mini" style="width:46px;height:26px" data-mini-len="2" data-mini-color="#2f6fed" aria-hidden="true"></span>승용차 <small>정원 4명</small></div>
+        <div class="cap-row"><span class="mini" style="width:60px;height:28px" data-mini-len="3" data-mini-color="#2fa84f" aria-hidden="true"></span>중형차 <small>정원 6명</small></div>
+        <div class="cap-row"><span class="mini" style="width:74px;height:31px" data-mini-len="4" data-mini-color="#e5484d" aria-hidden="true"></span>대형버스 <small>정원 10명</small></div>
+      </div>
+      <button type="button" class="wide-btn" id="resetLevel">이 레벨 다시 시작</button>
+      <button type="button" class="wide-btn primary" id="nextLevelBtn" hidden>다음 레벨로</button>
+    </div>
+  </div>
+</main>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  var COLORS = {
+    r:{ name:"빨강", hex:"#e5484d" }, b:{ name:"파랑", hex:"#2f6fed" },
+    g:{ name:"초록", hex:"#2fa84f" }, y:{ name:"노랑", hex:"#f2b705" },
+    p:{ name:"보라", hex:"#8b5cf6" }, k:{ name:"분홍", hex:"#ec6aa5" },
+    c:{ name:"청록", hex:"#12a5b8" }, o:{ name:"주황", hex:"#f2762e" }
+  };
+  var DIR_NAME = { u:"up", d:"down", l:"left", r:"right" };
+  var ARROW = { u:"↑", d:"↓", l:"←", r:"→" };
+  var CAP = { 2:4, 3:6, 4:10 };
+  var KIND = { 2:"승용차", 3:"중형차", 4:"대형버스" };
+  var BAY_COUNT = 4;
+  var VISIBLE_MAX = 20;    /* 한 번에 보이는 승객 최대 수, 나머지는 집 안에 있음 */
+
+  /* 레벨 데이터: w/h=차량 묶음을 감싸는 크기(px), v=[x,y,길이,방향,색]
+     (x/y는 차량 왼쪽 위 px 좌표), q=승객 줄 색 순서.
+     차량 묶음은 사각형 틀이 아니다. 실제 크기(승용차 26×46·중형차
+     28×60·대형버스 31×74)대로 서로 2px 간격으로 맞붙여 밀착시키되,
+     모서리는 비고 가장자리는 계단처럼 꺾이며 일부 차량이 밖으로
+     튀어나온 들쭉날쭉한 윤곽으로 배치했다. w/h는 그 윤곽을 감싸는
+     크기일 뿐, 묶음이 그 사각형을 채우지는 않는다. 화살표 방향
+     앞길이 실제 차량 위치 기준으로 열려 있는 차량부터 빼내는 풀이가
+     승객 줄과 대기 칸 4개까지 포함해 존재하도록 검증한 배치다. */
+  var LEVELS = [{"w":141,"h":136,"v":[[81,30,3,"r","g"],[95,60,4,"d","g"],[71,0,3,"r","b"],[62,60,4,"u","b"],[19,30,3,"r","r"],[23,2,2,"l","y"],[0,60,3,"l","r"],[34,90,2,"u","r"],[6,90,2,"u","y"]],"q":"bbbbbbggggggrrrrrrbbbbbyyyybbbbggggbggggggrrrryyyyrrrrrr"},{"w":168,"h":180,"v":[[33,76,4,"u","b"],[66,112,3,"r","r"],[66,79,4,"l","g"],[0,66,4,"u","g"],[66,46,4,"l","b"],[66,142,3,"l","r"],[33,0,4,"u","p"],[3,4,3,"u","y"],[66,18,2,"r","p"],[4,152,3,"l","g"],[114,18,2,"r","b"],[128,112,3,"d","r"],[142,46,2,"d","y"]],"q":"rrrrrrppppggggbbbbyyyyyybbbbgggbbgggrrrrppppppggggggrrppppbbbbbbbrrrryyyyrrbbbgggbbbbggggggg"},{"w":194,"h":202,"v":[[81,105,4,"r","r"],[81,72,4,"r","y"],[48,62,4,"u","k"],[81,39,4,"r","r"],[58,138,4,"r","g"],[58,171,4,"r","b"],[85,9,3,"r","p"],[134,138,3,"r","g"],[157,76,3,"d","p"],[157,14,3,"d","p"],[30,153,2,"d","b"],[33,34,2,"l","k"],[18,62,3,"u","y"],[134,168,2,"r","y"],[0,139,3,"d","b"],[3,0,3,"u","g"],[33,6,2,"l","r"]],"q":"bbkkkkkkbbkkkkrrrrggggggbbkkkkbbppppppgggyyypppppbbbbbbpyyyygggyyygggrrrgrrrrryyyggggggyrrbbbbbbrrrrppyyyyyrrrppppyrrr"},{"w":195,"h":243,"v":[[58,129,4,"l","b"],[58,96,4,"l","c"],[58,63,4,"l","g"],[28,73,3,"u","k"],[134,71,4,"u","r"],[68,162,3,"r","b"],[28,135,3,"u","c"],[134,147,3,"d","y"],[167,75,3,"u","y"],[58,30,4,"r","p"],[134,9,3,"u","k"],[86,2,2,"l","r"],[164,147,3,"d","g"],[68,192,3,"r","b"],[164,9,3,"u","p"],[24,0,3,"l","p"],[40,197,2,"d","y"],[12,197,2,"u","r"],[132,209,3,"r","k"],[10,30,2,"l","g"],[0,58,2,"u","c"]],"q":"gggrrrrgkkkccccgggcccgggcccpppppggggpkkkkkkppprrrbbbbbkkkppprbbppppyyyybbbyykkkkyyyykkppppbbbppccccbbbbbbccccccyyyrrbbbrrrrrrggyyrrggggy"},{"w":209,"h":268,"v":[[96,141,4,"r","p"],[106,108,4,"r","k"],[96,174,4,"r","g"],[172,141,4,"d","p"],[110,207,3,"r","b"],[66,145,3,"d","r"],[113,78,3,"r","y"],[62,207,2,"r","k"],[182,93,2,"d","o"],[110,237,4,"r","y"],[62,235,2,"r","r"],[65,80,2,"l","c"],[30,108,4,"l","p"],[34,215,2,"d","g"],[38,152,2,"u","o"],[35,46,3,"u","b"],[181,31,3,"u","o"],[65,32,2,"u","c"],[5,46,3,"u","y"],[0,108,3,"u","r"],[130,30,2,"u","c"],[3,16,3,"l","r"],[4,201,3,"d","k"],[102,30,2,"d","b"],[102,0,3,"r","g"]],"q":"rrrrrrgggrrryygggryyyggggyrrrrbbbyyyyybccccpprrppkkkkyyyyykkppppbbbppbbkkkkbppppkkkppppppkkkkppppppkkkoooooooggggggoooppppccccooooyyyyyrrrbbyrrrccccbbbggggb"}];
+
+  var level = 0, lotW = 141, lotH = 136;  /* 들쭉날쭉한 차량 묶음을 감싸는 크기(px) */
+  var parking = [];        /* {id,px,py,len,dir,color} */
+  var bays = [];           /* null | {veh, boarded, departing} */
+  var vip = null;          /* 제거 부스터 VIP 칸: null | {veh, boarded, departing} */
+  var queue = [];          /* 색 코드 배열, [0]이 맨 앞 */
+  var boosters = { remix:3, remove:2, sort:3 };
+  var busy = false, over = false, removeMode = false;
+  /* busy는 리믹스·헬기 같은 부스터 연출 잠금일 뿐이다. 차량을 눌러
+     주차 칸으로 보내는 이동, 승객 탑승, 가득 찬 차량의 출발 대기는
+     서로 막지 않고 동시에 진행되며, 아래 카운터로 따로 센다. 그래서
+     차가 주차 칸으로 다 들어가기 전에도 다음 차를 눌러 보낼 수 있다. */
+  var drivingCount = 0;         /* 주차 칸으로 이동 중인 차량 수 */
+  var boardingStepping = false; /* 승객을 한 명씩 내보내는 중인지 */
+  var activeWalks = 0;          /* 차로 걸어가는 중인 승객 수 */
+  var activeDeparts = 0;        /* 출발해 달려 나가는 중인 차량 수 */
+  var pendingDeparts = 0;       /* 가득 차서 움찔하며 출발을 기다리는 차량 수 */
+  function anyActivity(){
+    return busy || drivingCount > 0 || boardingStepping ||
+      activeWalks > 0 || activeDeparts > 0 || pendingDeparts > 0;
+  }
+  var departed = 0, totalVeh = 0, uid = 1, driveToken = 0;
+  var BAY_ANGLE = 28;      /* 대기 칸 대각선 각도(CSS .bay-slot 회전과 같아야 함) */
+  /* 차량 크기: 대기 칸에 있던 기존 크기(31×74)를 정원 10명 대형버스 기준으로
+     두고, 6명 중형차와 4명 승용차는 그보다 단계적으로 작게 한다.
+     이 크기가 유일한 차량 크기다. 주차장·이동 복제본·대기 칸·VIP 칸·
+     출발 복제본이 전부 이 값을 그대로 써서, 움직이는 동안에도
+     차량이 커지거나 작아지지 않는다. */
+  var VEH_SIZE = { 2:{ w:26, h:46 }, 3:{ w:28, h:60 }, 4:{ w:31, h:74 } };
+  function bayVehSize(len){ return VEH_SIZE[len] || VEH_SIZE[4]; }
+  /* 주차한 차량 앞방향: 왼쪽 아래(차선 쪽). 위쪽 기준 회전각 */
+  var BAY_FRONT_ANGLE = -(180 - BAY_ANGLE);
+  var paxEls = [];         /* 화면에 보이는 승객 요소들 (줄 순서대로) */
+
+  var lot = $("lot"), bayRow = $("bayRow"), queueLine = $("queueLine"), msg = $("gameMsg");
+  var bayZone = $("bayZone"), vipSlotEl = $("vipSlot");
+
+  function wait(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
+  var centerMsg = $("centerMsg");
+  var msgTimer = null;
+  function setMsg(text, warn, fromBooster){
+    /* 주차 공간 부족 멘트만 화면 중앙 배경 배지로 띄우고, 하단에는 비워 둔다.
+       다른 멘트가 뜨거나 지워지면 중앙 배지도 함께 사라진다.
+       부스터 설명 텍스트는 띄우지 않되, 정렬을 눌렀는데 대기 칸에 차량이
+       없어 쓸 수 없는 경우에만 그 안내 텍스트를 기본 화면 위에 겹쳐
+       보여주고 3초 뒤 사라지게 한다(버튼 위치는 그대로). */
+    if (msgTimer){ clearTimeout(msgTimer); msgTimer = null; }
+    if (text && text.indexOf("더이상 주차공간이 없습니다") === 0){
+      centerMsg.textContent = text;
+      centerMsg.classList.add("show");
+      msg.textContent = "";
+      msg.className = "game-msg";
+      return;
+    }
+    centerMsg.classList.remove("show");
+    if (text === "정렬은 대기 칸에 차량이 있을 때 쓸 수 있어요."){
+      msg.textContent = text;
+      msg.className = "game-msg show" + (warn ? " warn" : "");
+      msgTimer = setTimeout(function(){
+        msgTimer = null;
+        msg.className = "game-msg";
+      }, 3000);
+      return;
+    }
+    msg.textContent = "";
+    msg.className = "game-msg";
+  }
+
+  function loadLevel(n){
+    driveToken++;   /* 달려가는 중이었다면 그 모션의 도착 처리를 무효로 한다 */
+    document.querySelectorAll(".drive-clone,.pax-run,.smoke-puff,.heli,.sparkle,.fanfare-layer").forEach(function(el){ el.remove(); });
+    vip = null;
+    vipSlotEl.hidden = true;
+    bayZone.classList.remove("vip-on");
+    lot.classList.remove("remix-flash");
+    level = n;
+    var L = LEVELS[n];
+    lotW = L.w; lotH = L.h;
+    parking = L.v.map(function(v){
+      return { id: uid++, px:v[0], py:v[1], len:v[2], dir:v[3], color:v[4] };
+    });
+    totalVeh = parking.length;
+    bays = [];
+    for (var i = 0; i < BAY_COUNT; i++) bays.push(null);
+    queue = L.q.split("");
+    boosters = { remix:3, remove:2, sort:3 };
+    busy = false; over = false; removeMode = false; departed = 0;
+    drivingCount = 0; boardingStepping = false;
+    activeWalks = 0; activeDeparts = 0; pendingDeparts = 0;
+    $("nextLevelBtn").hidden = true;
+    $("gameOverlay").classList.remove("show");
+    renderLevels();
+    renderAll();
+    setMsg("");
+  }
+
+  function renderLevels(){
+    var html = LEVELS.map(function(_, i){
+      return '<button type="button" class="level-btn" data-level="' + i +
+        '" aria-pressed="' + (i === level) + '">레벨 ' + (i + 1) + "</button>";
+    }).join("");
+    html += '<button type="button" class="restart-btn" id="restartTop">다시 시작</button>';
+    $("levelRow").innerHTML = html;
+    var rt = $("restartTop");
+    if (rt) rt.addEventListener("click", function(){ loadLevel(level); });
+  }
+
+  /* 주차장에 놓인 차량의 실제 사각형(px). 크기는 대기 칸과 같은
+     고정 크기라, 밀착 배치 간격(2px)이 그대로 눈에 보인다. */
+  function vehRect(v){
+    var size = bayVehSize(v.len), vert = (v.dir === "u" || v.dir === "d");
+    return { x:v.px, y:v.py, w:vert ? size.w : size.h, h:vert ? size.h : size.w };
+  }
+  /* 화살표 방향 앞길(차량 너비만큼의 띠)에 다른 차량이 하나라도
+     겹쳐 있으면 나갈 수 없다. 앞차와 2px 간격으로 붙어 있으면
+     그 차가 길을 막은 것으로 보인다. */
+  function isExitable(v, list){
+    var r = vehRect(v);
+    return !list.some(function(o){
+      if (o.id === v.id) return false;
+      var s = vehRect(o);
+      if (v.dir === "u") return s.y + s.h <= r.y + 0.01 && s.x < r.x + r.w && r.x < s.x + s.w;
+      if (v.dir === "d") return s.y >= r.y + r.h - 0.01 && s.x < r.x + r.w && r.x < s.x + s.w;
+      if (v.dir === "l") return s.x + s.w <= r.x + 0.01 && s.y < r.y + r.h && r.y < s.y + s.h;
+      return s.x >= r.x + r.w - 0.01 && s.y < r.y + r.h && r.y < s.y + s.h;
+    });
+  }
+  function solvable(list){
+    var rem = list.slice();
+    while (rem.length){
+      var ex = rem.filter(function(v){ return isExitable(v, rem); });
+      if (!ex.length) return false;
+      rem = rem.filter(function(v){ return ex.indexOf(v) < 0; });
+    }
+    return true;
+  }
+
+  /* ---------- 차량 일러스트 (위에서 본 모습) ----------
+     네모 상자가 아니라 앞유리·옆창문·바퀴·헤드라이트·거울이 있는
+     버스/승용차 형태로 그린다. 앞쪽이 화살표 방향을 향한다.
+     줄무늬와 명 수 표시는 넣지 않는다. */
+  function shade(hex, f){
+    var n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    function ch(v){ return Math.max(0, Math.min(255, Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f)))); }
+    return "rgb(" + ch(r) + "," + ch(g) + "," + ch(b) + ")";
+  }
+  function vehArt(len, dir, hex, noArrow){
+    var L = 200;      /* canonical: 앞이 위쪽, 너비 100. 모든 상태에서 같은 그림을 써서 내부 비율도 변하지 않는다 */
+    var bus = len >= 3;
+    var dark = shade(hex, -0.32), darker = shade(hex, -0.48), light = shade(hex, 0.3);
+    var outline = shade(hex, -0.64);            /* 굵고 진한 외곽선으로 덩어리감을 준다 */
+    var glass = "#a9def3", glassDark = "#23465c", tyre = "#22262e";
+    var s = "";
+
+    /* 바퀴 (차체 밖으로 살짝 나옴) + 사이드미러 */
+    var wy1 = bus ? 40 : 36, wy2 = L - (bus ? 72 : 68), wh = bus ? 34 : 32;
+    [wy1, wy2].forEach(function(y){
+      s += '<rect x="0.5" y="' + y + '" width="14" height="' + wh + '" rx="6" fill="' + tyre +
+             '" stroke="#14181f" stroke-width="3"/>' +
+           '<rect x="85.5" y="' + y + '" width="14" height="' + wh + '" rx="6" fill="' + tyre +
+             '" stroke="#14181f" stroke-width="3"/>' +
+           '<rect x="3.5" y="' + (y + 4) + '" width="8" height="5" rx="2.5" fill="#ffffff" opacity=".28"/>' +
+           '<rect x="88.5" y="' + (y + 4) + '" width="8" height="5" rx="2.5" fill="#ffffff" opacity=".28"/>' +
+           '<rect x="4" y="' + (y + wh / 2 - 4.5) + '" width="7" height="9" rx="2.5" fill="#a7b1bf"/>' +
+           '<rect x="89" y="' + (y + wh / 2 - 4.5) + '" width="7" height="9" rx="2.5" fill="#a7b1bf"/>';
+    });
+    var my = bus ? 24 : 54;
+    s += '<rect x="-0.5" y="' + my + '" width="12" height="16" rx="5" fill="' + darker +
+           '" stroke="' + outline + '" stroke-width="3"/>' +
+         '<rect x="88.5" y="' + my + '" width="12" height="16" rx="5" fill="' + darker +
+           '" stroke="' + outline + '" stroke-width="3"/>';
+
+    /* 차체: 버스는 앞이 각지고 넓게, 승용차는 앞이 좁아지게 */
+    var body = bus
+      ? "M26,4 H74 Q92,4 92,24 V" + (L - 18) + " Q92," + (L - 4) + " 78," + (L - 4) +
+        " H22 Q8," + (L - 4) + " 8," + (L - 18) + " V24 Q8,4 26,4 Z"
+      : "M32,4 H68 Q86,6 90,30 L92," + (L - 20) + " Q92," + (L - 4) + " 76," + (L - 4) +
+        " H24 Q8," + (L - 4) + " 8," + (L - 20) + " L10,30 Q14,6 32,4 Z";
+    s += '<path d="' + body + '" fill="' + hex + '" stroke="' + outline + '" stroke-width="5.5" stroke-linejoin="round"/>';
+    /* 왼쪽은 빛, 오른쪽은 그늘: 둥근 덩어리처럼 보이게 하는 명암 띠 */
+    s += '<path d="M13.5,30 V' + (L - 24) + " Q13.5," + (L - 10) + " 26," + (L - 10) +
+           " H19 Q11.5," + (L - 10) + " 11.5," + (L - 20) + ' V34 Q11.5,30 13.5,30 Z" fill="#ffffff" opacity=".22"/>' +
+         '<path d="M86.5,30 V' + (L - 24) + " Q86.5," + (L - 10) + " 74," + (L - 10) +
+           " H81 Q88.5," + (L - 10) + " 88.5," + (L - 20) + ' V34 Q88.5,30 86.5,30 Z" fill="#000000" opacity=".17"/>';
+
+    /* 지붕 패널: 밝은 면 + 위쪽 광택선으로 볼록하게 */
+    var roofY = bus ? 54 : 84, roofH = L - roofY - (bus ? 26 : 52);
+    s += '<rect x="21" y="' + roofY + '" width="58" height="' + roofH + '" rx="15" fill="' + light +
+         '" opacity=".85" stroke="rgba(0,0,0,.24)" stroke-width="2.6"/>' +
+         '<rect x="28" y="' + (roofY + 5) + '" width="44" height="7" rx="3.5" fill="#ffffff" opacity=".4"/>' +
+         '<rect x="28" y="' + (roofY + roofH - 10) + '" width="44" height="5" rx="2.5" fill="#000000" opacity=".1"/>';
+
+    if (bus){
+      /* 행선지 표시 + 앞유리(가운데 기둥, 아래쪽 그늘과 반짝이는 광택) */
+      s += '<rect x="35" y="8" width="30" height="10" rx="3" fill="#fff8e1" stroke="' + outline + '" stroke-width="2.2"/>' +
+           '<circle cx="43" cy="13" r="2.2" fill="#5b4a1f"/><circle cx="50" cy="13" r="2.2" fill="#5b4a1f"/><circle cx="57" cy="13" r="2.2" fill="#5b4a1f"/>' +
+           '<rect x="16" y="21" width="68" height="26" rx="7" fill="' + glass + '" stroke="' + glassDark + '" stroke-width="3.2"/>' +
+           '<rect x="18.5" y="39" width="63" height="6" rx="3" fill="#2e6b8a" opacity=".45"/>' +
+           '<path d="M24,44 L42,24 h11 L35,44 Z" fill="#ffffff" opacity=".62"/>' +
+           '<path d="M58,44 L70,24 h5 L63,44 Z" fill="#ffffff" opacity=".35"/>' +
+           '<path d="M50,21 V47" stroke="' + glassDark + '" stroke-width="3.4"/>';
+    } else {
+      /* 승용차: 보닛 + 앞유리 + 뒷유리 + 트렁크 */
+      s += '<path d="M28,14 H72" stroke="rgba(0,0,0,.2)" stroke-width="2.6" stroke-linecap="round"/>' +
+           '<path d="M22,58 H78 L71,84 H29 Z" fill="' + glass + '" stroke="' + glassDark + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+           '<path d="M32,80 L46,61 h9 L41,80 Z" fill="#ffffff" opacity=".62"/>' +
+           '<path d="M29,' + (L - 52) + " H71 L78," + (L - 30) + " H22 Z\" fill=\"" + glass +
+           '" stroke="' + glassDark + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+           '<path d="M38,' + (L - 34) + " L50," + (L - 49) + " h7 L45," + (L - 34) + ' Z" fill="#ffffff" opacity=".45"/>';
+    }
+
+    /* 옆창문: 길수록 칸이 많음 (줄무늬가 아닌 창문 칸) */
+    var winCount = bus ? (len === 4 ? 5 : 4) : 2;
+    var winTop = bus ? 56 : 88, winBot = L - (bus ? 30 : 56);
+    var slotH = (winBot - winTop) / winCount;
+    for (var i = 0; i < winCount; i++){
+      var y = winTop + i * slotH + 2.5, h = slotH - 5;
+      s += '<rect x="10.5" y="' + y.toFixed(1) + '" width="8.5" height="' + h.toFixed(1) + '" rx="3" fill="' + glassDark +
+             '" stroke="rgba(0,0,0,.4)" stroke-width="1.8"/>' +
+           '<rect x="81" y="' + y.toFixed(1) + '" width="8.5" height="' + h.toFixed(1) + '" rx="3" fill="' + glassDark +
+             '" stroke="rgba(0,0,0,.4)" stroke-width="1.8"/>' +
+           '<rect x="11.5" y="' + (y + 1.6).toFixed(1) + '" width="6.5" height="3.4" rx="1.7" fill="#bfe9f7" opacity=".75"/>' +
+           '<rect x="82" y="' + (y + 1.6).toFixed(1) + '" width="6.5" height="3.4" rx="1.7" fill="#bfe9f7" opacity=".75"/>';
+    }
+
+    /* 뒷유리(버스) · 헤드라이트(빛 번짐 포함) · 테일라이트 · 범퍼 */
+    if (bus)
+      s += '<rect x="22" y="' + (L - 24) + '" width="56" height="13" rx="5" fill="#9fd4ea" stroke="' + glassDark + '" stroke-width="2.8"/>' +
+           '<path d="M30,' + (L - 13) + " L42," + (L - 22) + " h8 L38," + (L - 13) + ' Z" fill="#ffffff" opacity=".5"/>';
+    s += '<ellipse cx="19" cy="12" rx="10.5" ry="8" fill="#ffe98a" opacity=".5"/>' +
+         '<ellipse cx="81" cy="12" rx="10.5" ry="8" fill="#ffe98a" opacity=".5"/>' +
+         '<ellipse cx="19" cy="12" rx="7.5" ry="5.5" fill="#fff6c4" stroke="' + outline + '" stroke-width="2.2"/>' +
+         '<ellipse cx="81" cy="12" rx="7.5" ry="5.5" fill="#fff6c4" stroke="' + outline + '" stroke-width="2.2"/>' +
+         '<circle cx="16.5" cy="10.5" r="1.8" fill="#ffffff"/>' +
+         '<circle cx="78.5" cy="10.5" r="1.8" fill="#ffffff"/>' +
+         '<rect x="13" y="' + (L - 12) + '" width="15" height="6.5" rx="3" fill="#d63a3a" stroke="' + outline + '" stroke-width="2"/>' +
+         '<rect x="72" y="' + (L - 12) + '" width="15" height="6.5" rx="3" fill="#d63a3a" stroke="' + outline + '" stroke-width="2"/>' +
+         '<rect x="36" y="2" width="28" height="6.5" rx="3.2" fill="' + dark + '" stroke="' + outline + '" stroke-width="2"/>' +
+         '<rect x="36" y="' + (L - 8.5) + '" width="28" height="6.5" rx="3.2" fill="' + dark + '" stroke="' + outline + '" stroke-width="2"/>';
+
+    /* 진행 방향 화살표 (지붕 가운데, 그림자로 살짝 떠 보이게). 대기 칸 차량은 승객이 지붕에 올라가므로 생략 */
+    if (!noArrow){
+      var cy = roofY + roofH / 2, ah = Math.min(27, roofH * 0.42);
+      var arrow = "M50," + (cy - ah) + " L69," + (cy - ah * 0.25) + " H58.5 V" + (cy + ah) +
+        " H41.5 V" + (cy - ah * 0.25) + " H31 Z";
+      s += '<path d="' + arrow + '" transform="translate(0 3.5)" fill="rgba(0,0,0,.28)"/>' +
+           '<path d="' + arrow + '" fill="#ffffff" stroke="' + outline +
+           '" stroke-width="3.4" stroke-linejoin="round"/>';
+    }
+
+    var horiz = (dir === "l" || dir === "r");
+    var vw = horiz ? L : 100, vh = horiz ? 100 : L;
+    var rot = { u:0, r:90, d:180, l:270 }[dir];
+    return '<svg viewBox="0 0 ' + vw + " " + vh + '" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
+      '<g transform="translate(' + vw / 2 + " " + vh / 2 + ") rotate(" + rot + ") translate(-50 " + (-L / 2) + ')">' +
+      s + "</g></svg>";
+  }
+
+  /* ---------- render ---------- */
+  function renderAll(){
+    renderQueue(); renderBays(); renderVip(); renderLot(); renderBoosters();
+  }
+
+  /* 줄 자리: 맨 앞(0)은 왼쪽 아래, 뒤로 갈수록 오른쪽으로, 마지막은 집 문 앞까지 올라감 */
+  function queueSlot(i){
+    if (i < 14) return { x: 4 + i * 5.75, y: 155 };
+    return { x: 78.75, y: 155 - (i - 13) * 16 };
+  }
+
+  /* 승객 내부 마크업: 팔 2개 + 다리 2개 (머리·몸통은 CSS, i는 쓰지 않음) */
+  function paxInner(){
+    return "<i></i>" +
+      '<span class="limb arm-l"></span><span class="limb arm-r"></span>' +
+      '<span class="limb leg-l"></span><span class="limb leg-r"></span>';
+  }
+  /* 자리 배치: 문 앞 세로줄(i>=14)은 머리만 보이는 door-queue 형태,
+     앞사람(아래쪽)이 뒷사람 어깨를 가리도록 z-index를 앞으로 준다 */
+  function positionPax(el, i){
+    var s = queueSlot(i);
+    el.classList.toggle("front", i === 0);
+    el.classList.toggle("door-queue", i >= 14);
+    el.style.zIndex = i >= 14 ? String(30 - i) : "";
+    el.style.left = s.x + "%";
+    el.style.top = s.y + "px";
+  }
+  function makePaxEl(color, i){
+    var el = document.createElement("span");
+    el.className = "pax";
+    el.style.setProperty("--c", COLORS[color].hex);
+    positionPax(el, i);
+    el.innerHTML = paxInner();
+    return el;
+  }
+  function syncHouseCount(){
+    var hidden = Math.max(0, queue.length - VISIBLE_MAX);
+    var houseCount = $("houseCount");
+    houseCount.hidden = !hidden;
+    if (hidden) houseCount.textContent = "남은승객:" + hidden + "명";
+  }
+  function renderQueue(){
+    syncHouseCount();
+    queueLine.innerHTML = "";
+    paxEls = [];
+    /* 승객이 다 타면 줄 자리에는 아무 텍스트도 남기지 않는다.
+       마무리는 승리 시점의 빵빠레로 보여준다. */
+    if (!queue.length) return;
+    /* 최대 20명까지만 보이고, 그 뒤 승객은 집 안에 있어 색을 알 수 없음 */
+    queue.slice(0, VISIBLE_MAX).forEach(function(c, i){
+      var el = makePaxEl(c, i);
+      queueLine.appendChild(el);
+      paxEls.push(el);
+    });
+  }
+  /* 맨 앞 승객이 탑승하러 떠나면: 줄 전체가 한 칸씩 앞으로 당겨지고,
+     집 안에 있던 다음 승객이 문에서 나와 줄 맨 뒤에 선다. */
+  function advanceQueue(){
+    var frontEl = paxEls.shift();
+    if (frontEl) frontEl.remove();
+    paxEls.forEach(function(el, i){ positionPax(el, i); });
+    if (queue.length >= VISIBLE_MAX){
+      /* 집 안에 있던 다음 승객이 문에서 나와 줄 맨 뒤에 선다 */
+      var el = makePaxEl(queue[VISIBLE_MAX - 1], VISIBLE_MAX - 1);
+      el.classList.add("entering");
+      el.style.left = "80.2%";
+      el.style.top = "91px";
+      queueLine.appendChild(el);
+      paxEls.push(el);
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){ positionPax(el, VISIBLE_MAX - 1); });
+      });
+    }
+    syncHouseCount();
+  }
+
+  /* 차에 자리 잡아 동그란 머리만 보이는 탑승 승객들
+     (마지막 한 명은 뛰어오른 듯 팝). 앞쪽에 몰리지 않도록, 탄 인원수만큼의
+     줄 전체를 차량 길이 중앙에 맞춰 배치한다. 홀수일 때 마지막 한 명은
+     가로로도 가운데에 앉는다. */
+  function seatPos(i, total, len){
+    var size = bayVehSize(len);
+    var rows = Math.ceil(total / 2);
+    var top0 = (size.h - ((rows - 1) * 12 + 11)) / 2;
+    /* 두 열이 차량 가로 중앙을 기준으로 대칭이 되게, 좁은 승용차에서는
+       열 간격도 함께 좁힌다 */
+    var spacing = size.w * 0.45;
+    var left = (i === total - 1 && total % 2 === 1)
+      ? (size.w - 11) / 2
+      : (size.w - spacing) / 2 - 5.5 + (i % 2) * spacing;
+    return { left: left, top: top0 + Math.floor(i / 2) * 12 };
+  }
+  function roofPaxHTML(slot, popLast){
+    var html = "";
+    for (var i = 0; i < slot.boarded; i++){
+      var pos = seatPos(i, slot.boarded, slot.veh.len);
+      html += '<span class="roof-pax' + (popLast && i === slot.boarded - 1 ? " pop" : "") +
+        '" style="--c:' + COLORS[slot.veh.color].hex +
+        ";left:" + pos.left + "px;top:" + pos.top + 'px">' + paxInner() + "</span>";
+    }
+    return html;
+  }
+  function bayVehHTML(slot, entering, popLast){
+    var v = slot.veh, cap = CAP[v.len];
+    /* 움찔 중인 차량은 다른 탑승으로 다시 그려져도 모션이 처음부터
+       시작하지 않도록, 지난 시간만큼 애니메이션을 앞으로 당겨 둔다 */
+    var size = bayVehSize(v.len);
+    var style = ' style="width:' + size.w + "px;height:" + size.h + "px" +
+      (slot.flinching
+        ? ";animation-delay:-" + Math.min(499, Math.max(0,
+            Math.round(performance.now() - (slot.flinchStart || performance.now())))) + "ms"
+        : "") + '"';
+    return '<div class="bay-veh' + (entering ? " entering" : "") +
+      (slot.flinching ? " departing-soon" : "") + '"' + style +
+      ' aria-label="' + COLORS[v.color].name + " " + KIND[v.len] + " " + slot.boarded + "/" + cap + '">' +
+      vehArt(v.len, "u", COLORS[v.color].hex, true) + roofPaxHTML(slot, popLast) + "</div>";
+  }
+  function renderBays(enteringIdx, popIdx){
+    var html = "";
+    for (var i = 0; i < BAY_COUNT; i++){
+      /* arriving 칸은 이미 예약됐지만 차량이 아직 오는 중이라 그리지 않고,
+         목표 표시(노란 점선)만 유지한다 */
+      html += '<div class="bay-slot' + (bays[i] && bays[i].arriving ? " target" : "") +
+        '" aria-label="대기 칸 ' + (i + 1) + '">' +
+        (bays[i] && !bays[i].arriving ? bayVehHTML(bays[i], enteringIdx === i, popIdx === i) : "") + "</div>";
+    }
+    bayRow.innerHTML = html;
+  }
+  /* VIP 칸은 차량이 놓였을 때만 왼쪽 빈 구역에 나타난다 */
+  function renderVip(entering, pop){
+    vipSlotEl.hidden = !vip;
+    bayZone.classList.toggle("vip-on", !!vip);
+    vipSlotEl.innerHTML = '<span class="vip-label">VIP</span>' +
+      (vip ? bayVehHTML(vip, entering, pop) : "");
+  }
+
+  function renderLot(remixAnim){
+    /* 주차장 크기는 밀착 배치된 차량 묶음의 크기와 같다. 차량이
+       빠져나가도 크기는 줄지 않아 남은 차량이 움직이지 않고,
+       리믹스로 다시 배치될 때만 새 묶음 크기로 바뀐다. */
+    lot.style.width = lotW + "px";
+    lot.style.height = lotH + "px";
+    lot.style.aspectRatio = "auto";
+    lot.classList.toggle("remove-mode", removeMode);
+    lot.innerHTML = parking.map(function(v){
+      var vert = (v.dir === "u" || v.dir === "d");
+      /* 주차장 차량도 대기 칸과 똑같은 고정 크기이고, 서로 2px
+         간격으로 맞붙은 밀착 배치 좌표에 그대로 놓인다. */
+      var r = vehRect(v);
+      return '<button type="button" class="veh ' + (vert ? "v" : "h") + " len" + v.len + " dir-" + DIR_NAME[v.dir] +
+        (remixAnim ? " remix-in" : "") + '" data-veh="' + v.id + '"' +
+        ' aria-label="' + COLORS[v.color].name + " " + KIND[v.len] + ", 정원 " + CAP[v.len] +
+        "명, " + ARROW[v.dir] + ' 방향으로만 나갈 수 있음"' +
+        ' style="left:' + r.x + "px;top:" + r.y +
+        "px;width:" + r.w + "px;height:" + r.h +
+        'px">' + vehArt(v.len, v.dir, COLORS[v.color].hex) + "</button>";
+    }).join("");
+  }
+
+  function renderBoosters(){
+    $("countRemix").textContent = boosters.remix;
+    $("countRemove").textContent = boosters.remove;
+    $("countSort").textContent = boosters.sort;
+    $("boosterRemix").disabled = over || anyActivity() || boosters.remix <= 0 || parking.length <= 1;
+    $("boosterRemove").disabled = over || anyActivity() || boosters.remove <= 0 || !parking.length || !!vip;
+    $("boosterSort").disabled = over || anyActivity() || boosters.sort <= 0;
+    $("boosterRemove").classList.toggle("active", removeMode);
+  }
+
+  /* ---------- boarding ---------- */
+  /* 맨 앞 승객(queue[0])과 같은 색 차량이 대기 칸에 있을 때만 탑승한다.
+     다른 색 차량만 있으면 null이라 승객 수는 전혀 줄지 않고,
+     뒷사람이 맨 앞사람을 건너뛰어 타는 일도 없다. */
+  function matchingSlot(){
+    if (!queue.length) return null;
+    var frontColor = queue[0], i;
+    if (vip && !vip.arriving && !vip.departing && vip.veh.color === frontColor &&
+        vip.boarded + (vip.inflight || 0) < CAP[vip.veh.len])
+      return { slot:vip, idx:-1, vip:true };
+    for (i = 0; i < BAY_COUNT; i++)
+      if (bays[i] && !bays[i].arriving && !bays[i].departing && bays[i].veh.color === frontColor &&
+          bays[i].boarded + (bays[i].inflight || 0) < CAP[bays[i].veh.len])
+        return { slot:bays[i], idx:i };
+    return null;
+  }
+  function mismatchMsg(veh){
+    return "맨 앞 승객은 " + COLORS[queue[0]].name + "색이라 " +
+      COLORS[queue[0]].name + " 차량이 와야 승객이 줄어요. " +
+      COLORS[veh.color].name + " 차량만으로는 승객 수(" + queue.length + "명)가 그대로예요.";
+  }
+
+  function reducedMotion(){
+    return window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+  /* ---------- 자연스러운 차량 이동 엔진 (영상 분석) ----------
+     경로를 촘촘히 샘플링하고, 차처럼 속도를 조절한다:
+     출발할 때 가속, 직선에서 빠르게, 모서리에서는 곡률만큼 감속하며
+     차체가 진행 방향을 따라 부드럽게 돌고, 멈출 곳 앞에서 미리 감속한다.
+     후진 구간에서는 차체 앞이 이동 반대 방향을 향한다(후진 주차). */
+  function spawnSmoke(screen, x, y, vx, vy, speed){
+    var puff = document.createElement("span");
+    puff.className = "smoke-puff";
+    var size = 13 + Math.min(20, speed * 0.035) + Math.random() * 8;
+    puff.style.width = size + "px";
+    puff.style.height = size + "px";
+    puff.style.left = x + "px";
+    puff.style.top = y + "px";
+    puff.style.setProperty("--dx", (-vx * 0.09 + (Math.random() * 10 - 5)).toFixed(1) + "px");
+    puff.style.setProperty("--dy", (-vy * 0.09 - 12 - Math.random() * 8).toFixed(1) + "px");
+    screen.appendChild(puff);
+    setTimeout(function(){ puff.remove(); }, 760);
+  }
+  /* 꺾인 지점들을 반경 r의 둥근 모서리로 이어 샘플링한다 */
+  function filletPath(pts, r){
+    var out = [pts[0]];
+    function pushLine(a, b){
+      var d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(d / 3));
+      for (var i = 1; i <= n; i++)
+        out.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
+    }
+    var cur = pts[0];
+    for (var i = 1; i < pts.length - 1; i++){
+      var p = pts[i], prev = pts[i - 1], next = pts[i + 1];
+      var d1 = Math.hypot(p[0] - prev[0], p[1] - prev[1]);
+      var d2 = Math.hypot(next[0] - p[0], next[1] - p[1]);
+      var rr = Math.min(r, d1 * 0.45, d2 * 0.45);
+      if (rr < 2){ pushLine(cur, p); cur = p; continue; }
+      var a = [p[0] - (p[0] - prev[0]) / d1 * rr, p[1] - (p[1] - prev[1]) / d1 * rr];
+      var b = [p[0] + (next[0] - p[0]) / d2 * rr, p[1] + (next[1] - p[1]) / d2 * rr];
+      pushLine(cur, a);
+      var n = Math.max(4, Math.round(rr / 2.2));
+      for (var j = 1; j <= n; j++){
+        var t = j / n, u = 1 - t;
+        out.push([u * u * a[0] + 2 * u * t * p[0] + t * t * b[0],
+                  u * u * a[1] + 2 * u * t * p[1] + t * t * b[1]]);
+      }
+      cur = b;
+    }
+    pushLine(cur, pts[pts.length - 1]);
+    return out;
+  }
+  /* 베지어 곡선 샘플링 (후진 주차·출발 곡선용) */
+  function cubicPath(p0, p1, p2, p3){
+    var out = [], n = 90;
+    for (var i = 0; i <= n; i++){
+      var t = i / n, u = 1 - t;
+      out.push([
+        u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+        u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]
+      ]);
+    }
+    return out;
+  }
+  function linePath(a, b){
+    var d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(d / 3)), out = [];
+    for (var i = 0; i <= n; i++)
+      out.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
+    return out;
+  }
+  /* 샘플 경로를 따라 차량 복제본을 굴린다.
+     opts: reverse, cruise, accel, decel, latAcc, endSpeed, startHeading,
+           w, h, token, smoke (w/h는 전 구간 고정이라 크기가 변하지 않는다)
+     accel/decel/latAcc를 주지 않으면 기본값(전진·후진 공통)을 쓴다. */
+  function animateRoute(clone, pts, opts){
+    return new Promise(function(resolve){
+      var screen = $("gameScreen");
+      var n = pts.length, dist = [0], head = [], i;
+      for (i = 1; i < n; i++)
+        dist.push(dist[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      var total = dist[n - 1];
+      for (i = 0; i < n; i++){
+        var a = pts[Math.max(0, i - 2)], b = pts[Math.min(n - 1, i + 2)];
+        var h = Math.atan2(b[0] - a[0], -(b[1] - a[1])) * 180 / Math.PI;
+        if (opts.reverse) h += 180;
+        var ref = i === 0 ? opts.startHeading : head[i - 1];
+        while (h - ref > 180) h -= 360;
+        while (ref - h > 180) h += 360;
+        head.push(h);
+      }
+      /* 속도 허용치: 곡률이 클수록(모서리) 느리게, 양끝 조건 반영 */
+      var cruise = opts.cruise;
+      var latAcc = opts.latAcc != null ? opts.latAcc : (opts.reverse ? 1500 : 3600);
+      var allow = [];
+      for (i = 0; i < n; i++){
+        var i0 = Math.max(0, i - 3), i1 = Math.min(n - 1, i + 3);
+        var kappa = Math.abs(head[i1] - head[i0]) * Math.PI / 180 /
+          Math.max(6, dist[i1] - dist[i0]);
+        allow.push(Math.min(cruise, Math.sqrt(latAcc / Math.max(kappa, 0.0004))));
+      }
+      allow[n - 1] = opts.endSpeed || 0;
+      var decel = opts.decel != null ? opts.decel : (opts.reverse ? 520 : 980);
+      var accel = opts.accel != null ? opts.accel : (opts.reverse ? 420 : 760);
+      for (i = n - 2; i >= 0; i--)
+        allow[i] = Math.min(allow[i],
+          Math.sqrt(allow[i + 1] * allow[i + 1] + 2 * decel * (dist[i + 1] - dist[i])));
+      allow[0] = Math.min(allow[0], opts.startSpeed || 0);
+      for (i = 1; i < n; i++)
+        allow[i] = Math.min(allow[i],
+          Math.sqrt(allow[i - 1] * allow[i - 1] + 2 * accel * (dist[i] - dist[i - 1])));
+
+      /* 속도 허용치를 시간으로 바꿔 키프레임으로 굽는다.
+         가속·모서리 감속·정지 앞 감속이 오프셋 간격에 그대로 들어간다. */
+      var times = [0], totalTime = 0;
+      for (i = 1; i < n; i++){
+        var vAvg = Math.max(20, (allow[i] + allow[i - 1]) / 2);
+        totalTime += (dist[i] - dist[i - 1]) / vAvg;
+        times.push(totalTime);
+      }
+      var frames = [];
+      for (i = 0; i < n; i++){
+        if (i > 0 && i < n - 1 && i % 3 !== 0) continue;
+        var i0 = Math.max(0, i - 3), i1 = Math.min(n - 1, i + 3);
+        var dtSeg = Math.max(0.02, times[i1] - times[i0]);
+        var turnRate = (head[i1] - head[i0]) / dtSeg;
+        var lean = Math.max(-4.5, Math.min(4.5, turnRate * 0.02));
+        frames.push({
+          transform: "translate(-50%,-50%) translate(" + pts[i][0].toFixed(1) + "px," +
+            pts[i][1].toFixed(1) + "px) rotate(" + (head[i] + lean).toFixed(2) + "deg)",
+          width: opts.w + "px",
+          height: opts.h + "px",
+          offset: totalTime ? times[i] / totalTime : 0
+        });
+      }
+      clone.style.transform = frames[0].transform;
+      clone.style.width = frames[0].width;
+      clone.style.height = frames[0].height;
+      var anim = clone.animate(frames, {
+        duration: Math.max(120, totalTime * 1000), easing: "linear", fill: "forwards"
+      });
+      /* 달리는 동안 뒤쪽에서 연기 궤적을 남긴다 */
+      var smokeTimer = null, lastRect = null, lastT = performance.now();
+      if (opts.smoke){
+        smokeTimer = setInterval(function(){
+          if (opts.token !== driveToken || !clone.isConnected){
+            clearInterval(smokeTimer); return;
+          }
+          var sRect = screen.getBoundingClientRect();
+          var r = clone.getBoundingClientRect();
+          var cx = r.left + r.width / 2 - sRect.left;
+          var cy = r.top + r.height / 2 - sRect.top;
+          var now = performance.now();
+          var vx = 0, vy = 0, speed = 0;
+          if (lastRect){
+            var dt2 = Math.max(0.01, (now - lastT) / 1000);
+            vx = (cx - lastRect[0]) / dt2; vy = (cy - lastRect[1]) / dt2;
+            speed = Math.hypot(vx, vy);
+          }
+          lastRect = [cx, cy]; lastT = now;
+          if (speed < 150) return;
+          var mtx = new DOMMatrixReadOnly(getComputedStyle(clone).transform);
+          var hRad = Math.atan2(mtx.b, mtx.a);
+          var back = parseFloat(clone.style.height) / 2 - 2;
+          spawnSmoke(screen,
+            cx - Math.sin(hRad) * back, cy + Math.cos(hRad) * back, vx, vy, speed);
+        }, 46);
+      }
+      var done = false;
+      function finish(){
+        if (done) return;
+        done = true;
+        if (smokeTimer) clearInterval(smokeTimer);
+        resolve(opts.token === driveToken);
+      }
+      anim.onfinish = finish;
+      anim.oncancel = finish;
+      setTimeout(finish, totalTime * 1000 + 500);
+    });
+  }
+  /* 맨 앞 승객 탑승 동선: 줄 맨 앞에서 왼쪽 아래로 꺾여 내려온 뒤,
+     대기 칸 뒤쪽(위쪽) 동선을 따라 오른쪽으로 이동해 차량 뒤쪽으로
+     꺾어 들어가 지붕 자기 자리에 바로 앉는다.
+     차 근처까지 왔다가 한 번 튀어 오르는 모션은 없다 — 모서리를 둥글게
+     이은 경로를 일정한 걸음으로 끊기지 않게 따라간다. */
+  function walkToBay(color, match, token){
+    return new Promise(function(resolve){
+      var screen = $("gameScreen");
+      var slotEl = match.vip ? vipSlotEl : bayRow.children[match.idx];
+      var vehEl = slotEl && slotEl.querySelector(".bay-veh");
+      var frontEl = paxEls[0];
+      if (reducedMotion() || !vehEl || !frontEl || !frontEl.animate){ resolve(); return; }
+      var sRect = screen.getBoundingClientRect();
+      var f = frontEl.getBoundingClientRect();
+      var t = slotEl.getBoundingClientRect();
+      var bz = bayZone.getBoundingClientRect();
+      var sx = f.left + f.width / 2 - sRect.left, sy = f.top - sRect.top;
+      var cx = t.left + t.width / 2 - sRect.left, cy = t.top + t.height / 2 - sRect.top;
+      /* 지붕 자기 자리 좌표 (대기 차량 회전을 반영) */
+      var seat = Math.min(CAP[match.slot.veh.len] - 1,
+        match.slot.boarded + (match.slot.inflight || 1) - 1);
+      /* 앉는 순간 중앙 정렬된 자리와 정확히 같은 좌표로 걸어 들어간다 */
+      var vehSize = bayVehSize(match.slot.veh.len);
+      var seatAt = seatPos(seat, seat + 1, match.slot.veh.len);
+      var lx = seatAt.left + 5.5 - vehSize.w / 2;
+      var ly = seatAt.top + 5.5 - vehSize.h / 2;
+      var rad = BAY_FRONT_ANGLE * Math.PI / 180;
+      var seatX = cx + lx * Math.cos(rad) - ly * Math.sin(rad);
+      var seatY = cy + lx * Math.sin(rad) + ly * Math.cos(rad);
+      /* 차량 뒤쪽(오른쪽 위) 접근점: 차체 축을 뒤로 연장한 자리.
+         여기서 차체 축을 따라 왼쪽 아래로 미끄러져 지붕 자리에 바로 앉는다. */
+      var rearX = -Math.sin(rad), rearY = Math.cos(rad);
+      var backX = cx + rearX * (vehSize.h / 2 + 20);
+      var backY = cy + rearY * (vehSize.h / 2 + 20) - 13;
+      /* 대기 칸 뒤쪽 동선: 칸 위쪽 끝보다 발이 살짝 위에 오는 높이 */
+      var laneY = bz.top - sRect.top - 16;
+      var exitX = Math.max(13, sx - 5);
+      var pts = filletPath([
+        [sx, sy],
+        [exitX, laneY],
+        [backX, laneY],
+        [backX, backY],
+        [seatX, seatY - 18]
+      ], 18);
+      var run = document.createElement("span");
+      run.className = "pax pax-run";
+      run.style.setProperty("--c", COLORS[color].hex);
+      run.style.left = sx + "px";
+      run.style.top = sy + "px";
+      run.innerHTML = paxInner();
+      screen.appendChild(run);
+      /* 경로 길이에 비례한 시간으로 걷는다. 더 느려도 된다는 의견에 따라
+         0.95~1.85초로 한 번 더 늦춰 타는 순간이 급하지 않고 팔다리
+         휘젓는 걸음이 눈에 보인다. 출발과 도착(차에 앉는 순간)은 오프셋을 완만하게
+         눌러 천천히, 중간만 제 속도로 걷고, 걸음 박자마다 몸이
+         통통 튀며 좌우로 살짝 흔들리는 걸음 모션을 키프레임에 함께 굽는다.
+         튀는 움직임은 출발·도착 근처에서 잦아들어 자리에 차분히 앉는다. */
+      var dist = [0], i;
+      for (i = 1; i < pts.length; i++)
+        dist.push(dist[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      var total = dist[dist.length - 1] || 1;
+      var duration = Math.max(950, Math.min(1850, total / 0.21));
+      /* 팔다리 한 걸음 박자: 느려진 이동 속도에 맞춰 여유 있게 휘젓는다.
+         몸이 튀는 간격도 이 박자에 맞춰, 팔다리가 한 번 휘저을 때마다
+         한 번씩 통통 튀도록 경로 거리로 환산한다. */
+      var stepMs = Math.max(480, Math.min(620, duration * 0.38));
+      run.style.setProperty("--step", stepMs.toFixed(0) + "ms");
+      var stepPx = Math.max(40, total * stepMs / duration);
+      var frames = pts.map(function(p, i){
+        var a = pts[Math.max(0, i - 2)], b = pts[Math.min(pts.length - 1, i + 2)];
+        var vx = b[0] - a[0], v = Math.hypot(vx, b[1] - a[1]) || 1;
+        var lean = Math.max(-8, Math.min(8, vx / v * 8));
+        if (i === pts.length - 1) lean = 0;
+        var t = dist[i] / total;
+        var env = Math.max(0, Math.min(1, t / 0.08, (1 - t) / 0.1));
+        var stepPhase = Math.PI * dist[i] / stepPx;
+        /* 속도는 그대로, 걸음마다 통통 튀고 좌우로 흔들리는 폭만 조금 키운다 */
+        var bounce = -3.4 * Math.abs(Math.sin(stepPhase)) * env;
+        var sway = 3.2 * Math.sin(stepPhase * 2) * env;
+        var squashY = 1 + 0.055 * Math.sin(stepPhase * 2 + Math.PI / 2) * env;
+        return {
+          transform:"translate(calc(-50% + " + (p[0] - sx).toFixed(1) + "px)," +
+            (p[1] - sy + bounce).toFixed(1) + "px) rotate(" +
+            (lean + sway).toFixed(1) + "deg) scale(1," + squashY.toFixed(3) + ")",
+          /* 선형과 사인 이징을 섞어 출발·도착만 완만하게 */
+          offset: 0.35 * t + 0.65 * (1 - Math.cos(Math.PI * t)) / 2
+        };
+      });
+      var anim = run.animate(frames, {
+        duration:duration, easing:"linear", fill:"forwards"
+      });
+      var done = false;
+      function finish(){
+        if (done) return;
+        done = true;
+        run.remove();
+        resolve();
+      }
+      anim.onfinish = finish;
+      anim.oncancel = finish;
+      if (token !== driveToken) finish();
+    });
+  }
+  /* 정원이 차면: 앞방향(왼쪽 아래)으로 칸에서 나와 곡선으로 차선에 붙은 뒤
+     오른쪽으로 가속해 달려 나간다. 대기 칸이든 VIP 칸이든 같다.
+     clear는 칸을 비우는 처리. */
+  function departFrom(slotEl, slot, clear, token){
+    return new Promise(function(resolve){
+      var screen = $("gameScreen");
+      if (reducedMotion() || !slot || !slotEl || !slotEl.animate){
+        clear();
+        departed++;
+        if (centerMsg.classList.contains("show")) setMsg("");
+        renderAll();
+        resolve();
+        return;
+      }
+      var sRect = screen.getBoundingClientRect();
+      var t = slotEl.getBoundingClientRect();
+      var tx = t.left + t.width / 2 - sRect.left;
+      var ty = t.top + t.height / 2 - sRect.top;
+      var laneY = t.bottom - sRect.top + 27;   /* 도로 중심(칸 아래 모서리는 도로 위 5px) */
+      var clone = document.createElement("div");
+      clone.className = "drive-clone";
+      clone.setAttribute("aria-hidden", "true");
+      clone.innerHTML = vehArt(slot.veh.len, "u", COLORS[slot.veh.color].hex, true) +
+        roofPaxHTML(slot, false);
+      var vehSize = bayVehSize(slot.veh.len);
+      clone.style.left = "0px";
+      clone.style.top = "0px";
+      clone.style.width = vehSize.w + "px";
+      clone.style.height = vehSize.h + "px";
+      screen.appendChild(clone);
+      clear();
+      departed++;
+      /* 칸이 비었으니 '주차공간 없음' 중앙 안내가 남아 있으면 접는다 */
+      if (centerMsg.classList.contains("show")) setMsg("");
+      renderBays(); renderVip();
+      renderBoosters();
+      var rad = BAY_FRONT_ANGLE * Math.PI / 180;
+      var fx = Math.sin(rad), fy = -Math.cos(rad);   /* 앞방향 단위벡터 */
+      /* 움찔 모션 마지막 위치(앞으로 4px)에서 이어받아 출발한다 */
+      var curve = cubicPath(
+        [tx + fx * 4, ty + fy * 4],
+        [tx + fx * 78, ty + fy * 78],
+        [tx + 34, laneY],
+        [tx + 138, laneY]
+      );
+      var pts = curve.concat(linePath([tx + 138, laneY], [sRect.width + 90, laneY]).slice(1));
+      animateRoute(clone, pts, {
+        reverse:false, cruise:680, endSpeed:680, startHeading:BAY_FRONT_ANGLE,
+        w:vehSize.w, h:vehSize.h,
+        token:token, smoke:true
+      }).then(function(){
+        clone.remove();
+        resolve();
+      });
+    });
+  }
+
+  /* 탑승 동선: 줄 맨 앞부터 왼쪽 아래로 꺾여 내려와 대기 칸 뒤쪽 동선을
+     따라 같은 색 차량 뒤쪽으로 들어가 바로 타고, 줄은 앞으로 당겨지며
+     집에서 새 승객이 나온다. 앞사람 색이 바뀌면 멈춘다.
+     차량 이동·탑승·출발은 서로 막지 않는다: 차가 주차 칸으로 가는
+     중에도 다음 차를 눌러 보낼 수 있고, 승객이 타는 중에도 다른 차가
+     도착해 탑승이 이어지며, 정원이 다 찬 차량은 바로 떠나지 않고
+     약 0.5초 동안 출발 움찔 모션을 보인 뒤 출발한다. 전부 가라앉은
+     뒤에야 종료 판정을 한다. */
+  function maybeSettle(token){
+    if (token !== driveToken || over) return;
+    if (boardingStepping || activeWalks > 0 || activeDeparts > 0 ||
+        pendingDeparts > 0 || drivingCount > 0) return;
+    renderAll();
+    checkEnd();
+  }
+  function departNow(m, token){
+    if (!m.slot || m.slot.departing) return;
+    m.slot.departing = true;
+    activeDeparts++;
+    renderBoosters();
+    var slotEl = m.vip ? vipSlotEl : bayRow.children[m.idx];
+    departFrom(slotEl, m.slot, function(){
+      if (m.vip){ if (vip === m.slot) vip = null; }
+      else if (bays[m.idx] === m.slot) bays[m.idx] = null;
+    }, token).then(function(){
+      if (token !== driveToken) return;
+      activeDeparts--;
+      renderBoosters();
+      maybeSettle(token);
+    });
+  }
+  /* 정원이 다 차면: 약 0.5초 움찔한 뒤 출발한다 */
+  function scheduleDepart(m, token, popLast){
+    var slot = m.slot;
+    if (!slot || slot.departing || slot.flinching) return;
+    slot.flinching = true;
+    slot.flinchStart = performance.now();
+    pendingDeparts++;
+    if (m.vip) renderVip(false, popLast); else renderBays(-1, popLast ? m.idx : -1);
+    renderBoosters();
+    wait(500).then(function(){
+      if (token !== driveToken) return;
+      pendingDeparts--;
+      slot.flinching = false;
+      departNow(m, token);
+    });
+  }
+  function boarding(){
+    if (over || boardingStepping) return;
+    boardingStepping = true;
+    var token = driveToken;
+    renderBoosters();
+    /* 혹시 이미 정원이 찬 차량이 남아 있으면 움찔 뒤 보낸다 */
+    if (vip && vip.boarded >= CAP[vip.veh.len])
+      scheduleDepart({ slot:vip, idx:-1, vip:true }, token, false);
+    for (var i = 0; i < BAY_COUNT; i++)
+      if (bays[i] && !bays[i].arriving && bays[i].boarded >= CAP[bays[i].veh.len])
+        scheduleDepart({ slot:bays[i], idx:i }, token, false);
+    function step(){
+      if (token !== driveToken) return;   /* 레벨이 바뀌면 카운터는 이미 초기화됨 */
+      var m = matchingSlot();
+      /* 맨 앞 승객과 같은 색 차량이 없으면 승객 수는 그대로다.
+         오는 중인 차가 있으면 도착할 때 boarding이 다시 불린다. */
+      if (!m || m.slot.veh.color !== queue[0]){
+        boardingStepping = false;
+        renderBoosters();
+        maybeSettle(token);
+        return;
+      }
+      var color = queue[0];
+      m.slot.inflight = (m.slot.inflight || 0) + 1;
+      activeWalks++;
+      walkToBay(color, m, token).then(function(){
+        if (token !== driveToken) return;
+        m.slot.inflight--;
+        activeWalks--;
+        m.slot.boarded++;
+        if (m.slot.boarded >= CAP[m.slot.veh.len]) scheduleDepart(m, token, true);
+        else if (m.vip) renderVip(false, true);
+        else renderBays(-1, m.idx);
+        renderBoosters();
+        maybeSettle(token);
+      });
+      queue.shift();
+      advanceQueue();
+      /* 다음 승객이 뒤따라 출발하는 간격도 함께 벌려 한 명씩 타는 게 보이게 */
+      wait(reducedMotion() ? 30 : 340).then(step);
+    }
+    step();
+  }
+
+  /* 승리 빵빠레: 텍스트 대신 양쪽 아래에서 색종이가 펑 터져 오르고,
+     가운데에서 한 번 더 터진 뒤 천천히 흩날리며 떨어진다.
+     짧은 팡파레 소리도 함께 낸다(사용자 조작 뒤라 재생이 막히지 않는다). */
+  var fanfareAudio = null;
+  function playFanfareSound(){
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!fanfareAudio) fanfareAudio = new AC();
+      var ctx = fanfareAudio;
+      if (ctx.state === "suspended") ctx.resume();
+      var t0 = ctx.currentTime + 0.02;
+      /* 폭죽이 터지는 "펑" 소리 */
+      var noiseLen = Math.floor(ctx.sampleRate * 0.18);
+      var buffer = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+      var data = buffer.getChannelData(0);
+      for (var i = 0; i < noiseLen; i++)
+        data[i] = (Math.random() * 2 - 1) * (1 - i / noiseLen);
+      var noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      var noiseFilter = ctx.createBiquadFilter();
+      noiseFilter.type = "highpass";
+      noiseFilter.frequency.value = 700;
+      var noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.22, t0);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+      noise.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+      noise.start(t0);
+      /* 도-미-솔-도 팡파레 */
+      var notes = [
+        [523.25, 0.00, 0.18], [659.25, 0.13, 0.18],
+        [783.99, 0.26, 0.18], [1046.50, 0.40, 0.62],
+        [523.25, 0.40, 0.62], [783.99, 0.40, 0.62]
+      ];
+      notes.forEach(function(note){
+        var osc = ctx.createOscillator();
+        osc.type = "sawtooth";
+        osc.frequency.value = note[0];
+        var filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 2600;
+        var gain = ctx.createGain();
+        var start = t0 + note[1], end = start + note[2];
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.085, start + 0.025);
+        gain.gain.setValueAtTime(0.085, Math.max(start + 0.03, end - 0.09));
+        gain.gain.exponentialRampToValueAtTime(0.0001, end);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(end + 0.02);
+      });
+    }catch(e){ /* 소리가 막혀도 색종이 연출은 그대로 진행한다 */ }
+  }
+  function celebrateFanfare(){
+    playFanfareSound();
+    if (reducedMotion()) return;
+    var screen = $("gameScreen");
+    var W = screen.clientWidth, H = screen.clientHeight;
+    if (!W || !H) return;
+    var layer = document.createElement("div");
+    layer.className = "fanfare-layer";
+    layer.setAttribute("aria-hidden", "true");
+    screen.appendChild(layer);
+    var colors = ["#e5484d","#f2762e","#ffd43b","#51cf66","#2f9eef","#8b5cf6","#ec6aa5","#f2b705"];
+    function burst(ox, oy, dxMin, dxMax, count, power){
+      if (!layer.isConnected) return;
+      for (var i = 0; i < count; i++){
+        var piece = document.createElement("span");
+        var roll = Math.random();
+        var shape = roll < 0.18 ? " round" : roll < 0.38 ? " ribbon" : roll < 0.5 ? " star" : "";
+        piece.className = "confetti" + shape;
+        var w = shape === " ribbon" ? 4 + Math.random() * 2
+          : shape === " star" ? 11 + Math.random() * 7
+          : 6 + Math.random() * 5;
+        var h = shape === " ribbon" ? 15 + Math.random() * 9
+          : shape === " round" || shape === " star" ? w
+          : 8 + Math.random() * 6;
+        piece.style.width = w + "px";
+        piece.style.height = h + "px";
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        layer.appendChild(piece);
+        var dx = dxMin + Math.random() * (dxMax - dxMin);
+        var peak = H * (0.42 + Math.random() * 0.42) * power;
+        var sway = (Math.random() - 0.5) * 70;
+        var rot = (Math.random() - 0.5) * 1080;
+        var duration = 2700 + Math.random() * 1200;
+        /* 키프레임 간격으로 궤적을 잡는다: 빠르게 솟았다가 정점에서
+           잠깐 머무는 듯 천천히 흩날리며 떨어진다. */
+        piece.animate([
+          { transform:"translate(" + ox + "px," + oy + "px) rotate(0deg) rotateX(0deg)",
+            opacity:1, offset:0 },
+          { transform:"translate(" + (ox + dx * 0.72) + "px," + (oy - peak) +
+              "px) rotate(" + (rot * 0.4) + "deg) rotateX(300deg)",
+            opacity:1, offset:0.3 },
+          { transform:"translate(" + (ox + dx * 0.92 + sway * 0.5) + "px," +
+              (oy - peak * 0.42) + "px) rotate(" + (rot * 0.72) + "deg) rotateX(540deg)",
+            opacity:1, offset:0.68 },
+          { transform:"translate(" + (ox + dx + sway) + "px," + (H + 30) +
+              "px) rotate(" + rot + "deg) rotateX(780deg)",
+            opacity:0, offset:1 }
+        ], { duration:duration, delay:Math.random() * 130,
+             easing:"linear", fill:"forwards" });
+      }
+    }
+    /* 양쪽 아래에서 안쪽 위로 펑, 가운데에서 한 번 더, 양쪽에서 마무리 */
+    burst(W * 0.05, H * 0.93, W * 0.08, W * 0.58, 46, 1);
+    burst(W * 0.95, H * 0.93, -W * 0.58, -W * 0.08, 46, 1);
+    setTimeout(function(){ burst(W * 0.5, H * 0.56, -W * 0.44, W * 0.44, 42, 0.72); }, 380);
+    setTimeout(function(){
+      burst(W * 0.05, H * 0.93, W * 0.05, W * 0.45, 26, 0.85);
+      burst(W * 0.95, H * 0.93, -W * 0.45, -W * 0.05, 26, 0.85);
+    }, 760);
+    setTimeout(function(){ layer.remove(); }, 5200);
+  }
+
+  function checkEnd(){
+    if (over) return;
+    /* 차가 오는 중·승객이 타는 중·움찔하며 출발을 기다리는 중에는
+       승패를 정하지 않는다 (가라앉을 때 maybeSettle이 다시 부른다) */
+    if (anyActivity()) return;
+    if (!queue.length){
+      over = true;
+      renderBoosters();
+      var last = level >= LEVELS.length - 1;
+      $("overlayTitle").textContent = last ? "모든 레벨 완료!" : "레벨 " + (level + 1) + " 성공!";
+      $("overlayText").textContent = "";
+      $("overlayNext").hidden = last;
+      $("nextLevelBtn").hidden = last;
+      setMsg("");
+      /* 빵빠레가 먼저 터져 보이도록 결과 카드는 잠깐 뒤에 띄운다.
+         그 사이 레벨을 다시 시작하면(driveToken 변경) 카드는 뜨지 않는다. */
+      celebrateFanfare();
+      var token = driveToken;
+      setTimeout(function(){
+        if (token === driveToken && over)
+          $("gameOverlay").classList.add("show");
+      }, reducedMotion() ? 0 : 1150);
+      return;
+    }
+    var front = COLORS[queue[0]].name;
+    var baysFull = bays.every(function(b){ return !!b; });
+    if (baysFull && !vip && boosters.remove > 0 && parking.length){
+      setMsg("더이상 주차공간이 없습니다 😢", true);
+      return;
+    }
+    if (baysFull){
+      over = true;
+      renderBoosters();
+      $("overlayTitle").textContent = "게임 실패";
+      $("overlayText").textContent = "대기 칸이 꽉 찼는데 " + front +
+        "색 승객 " + queue.length + "명이 남았어요. 보내는 순서를 바꿔 보세요.";
+      $("overlayNext").hidden = true;
+      $("gameOverlay").classList.add("show");
+      setMsg("대기 칸이 꽉 차서 실패했어요.", true);
+      return;
+    }
+    var anyExitable = parking.some(function(v){ return isExitable(v, parking); });
+    if (!matchingSlot() && !anyExitable){
+      var canRescue = boosters.remix > 0 ||
+        (boosters.remove > 0 && !vip) ||
+        (boosters.sort > 0 && (vip || bays.some(function(b){ return !!b; })));
+      if (!canRescue && parking.length >= 0){
+        over = true;
+        renderBoosters();
+        $("overlayTitle").textContent = "게임 실패";
+        $("overlayText").textContent = front + "색 승객이 맨 앞에 있는데 태울 차량을 더 이상 보낼 수 없어요.";
+        $("overlayNext").hidden = true;
+        $("gameOverlay").classList.add("show");
+        setMsg("더 이상 보낼 수 있는 차량이 없어 실패했어요.", true);
+        return;
+      }
+      setMsg("나갈 수 있는 차량이 없어요. 리믹스나 제거 부스터를 써 보세요.", true);
+    }
+  }
+
+  /* ---------- 달려가는 모션 (영상 분석) ----------
+     1) 화살표 방향으로 곧장 주차장 바깥까지 빠져나온다 (가속)
+     2) 주차장 바깥을 따라 연기 궤적을 남기며 빠르게 달리고,
+        모서리에서는 감속하며 차체가 방향에 맞춰 부드럽게 회전한다
+     3) 가운데 도로 아래 차선에 붙어 대기 칸을 지나친 뒤 잠깐 멈추고,
+        후진 곡선으로 비스듬히 들어가 앞이 왼쪽 아래(차선 쪽)를 향하게 주차한다
+     prepare: 복제본을 띄운 직후 원래 차량을 주차장에서 지우는 처리
+     done:    도착 후 대기 칸에 실제로 넣는 처리 */
+  function driveToBay(v, el, idx, lifted, prepare, done){
+    var screen = $("gameScreen");
+    var slotEl = bayRow.children[idx];
+    if (reducedMotion() || !slotEl || !el.animate){ prepare(); done(); return; }
+
+    var sRect = screen.getBoundingClientRect();
+    var r = el.getBoundingClientRect();
+    var t = slotEl.getBoundingClientRect();
+    var lotRect = lot.getBoundingClientRect();
+    var sx = r.left + r.width / 2 - sRect.left;    /* 시작 중심 (화면 기준) */
+    var sy = r.top + r.height / 2 - sRect.top;
+    var tx = t.left + t.width / 2 - sRect.left;    /* 대기 칸 중심 */
+    var ty = t.top + t.height / 2 - sRect.top;
+    var laneY = t.bottom - sRect.top + 27;         /* 대기 칸 아래 도로 중심 차선 */
+    var baySize = bayVehSize(v.len);               /* 주차장 차량과 같은 고정 크기 */
+    var w0 = baySize.w, h0 = baySize.h;
+    /* 회전 중에도 화면 밖으로 잘리지 않도록 대각선 절반만큼 여유를 둔다 */
+    var margin = Math.max(30, Math.ceil(Math.hypot(w0, h0) / 2) + 1);
+    var Wd = sRect.width;
+    var startHeading = { u:0, r:90, d:180, l:-90 }[v.dir];
+
+    /* 차선 진입 방향: 서쪽에서 오면 동쪽으로 달리며 칸을 지나쳐 후진하고,
+       동쪽에서 오면 서쪽으로 달리며 칸을 지나쳐 후진한다. */
+    var fromEast;
+    if (lifted) fromEast = sx > tx;
+    else if (v.dir === "r") fromEast = true;
+    else if (v.dir === "l") fromEast = false;
+    else if (v.dir === "u") fromEast = sx > tx + 6;
+    else fromEast = sx > Wd / 2;                    /* d: 가까운 쪽으로 돌아간다 */
+    var stageX = fromEast
+      ? Math.max(margin, Math.min(tx - 64, sx - 10))
+      : Math.min(Wd - margin, Math.max(tx + 64, sx + 10));
+    if (!fromEast && stageX < tx + 44) stageX = Math.min(Wd - margin, tx + 64);
+    if (fromEast && stageX > tx - 44) stageX = Math.max(margin, tx - 64);
+
+    /* 주차장 바깥을 도는 경로 지점들 */
+    var way = [[sx, sy]];
+    var sideX = fromEast ? Wd - margin : margin;
+    if (lifted){
+      way.push([sx, laneY], [stageX, laneY]);
+    } else if (v.dir === "u"){
+      way.push([sx, laneY], [stageX, laneY]);
+    } else if (v.dir === "d"){
+      /* 주차장 아래 전용 차선(아래 도로) 위로만 돌아 올라간다.
+         예전에는 차선이 없어 리믹스·제거·정렬 버튼 구역까지 내려갔다.
+         버튼 구역 상단보다 차량 반 대각선만큼 위로도 한 번 더 막아 둔다. */
+      var boosterTop = document.querySelector(".booster-row").getBoundingClientRect().top - sRect.top;
+      var belowY = Math.min(lotRect.bottom - sRect.top + 26, boosterTop - 42);
+      way.push([sx, belowY], [sideX, belowY], [sideX, laneY], [stageX, laneY]);
+    } else {
+      way.push([sideX, sy], [sideX, laneY], [stageX, laneY]);
+    }
+    /* 겹치거나 너무 짧은 구간 정리 */
+    way = way.filter(function(p, i){
+      return i === 0 || Math.hypot(p[0] - way[i - 1][0], p[1] - way[i - 1][1]) > 6;
+    });
+
+    var clone = document.createElement("div");
+    clone.className = "drive-clone";
+    clone.setAttribute("aria-hidden", "true");
+    /* 선택되는 순간 화살표는 바로 사라진다 (대기 칸 도착까지 기다리지 않음) */
+    clone.innerHTML = vehArt(v.len, "u", COLORS[v.color].hex, true);
+    clone.style.left = "0px";
+    clone.style.top = "0px";
+    clone.style.width = w0 + "px";
+    clone.style.height = h0 + "px";
+    screen.appendChild(clone);
+    slotEl.classList.add("target");
+
+    drivingCount++;   /* 이동 중에도 다음 차량을 눌러 보낼 수 있다 */
+    var token = driveToken;
+    prepare();   /* 원래 차량을 주차장에서 지운다 (복제본이 그 자리를 대신함) */
+
+    /* 주차 칸까지 걸리는 시간: 전진 주행 + 잠깐 멈춤 + 후진 주차.
+       예전에는 방향·거리에 따라 약 2.1~3.8초(보통 2.5~3초) 걸렸다.
+       속도를 약간만 올려(cruise·가감속·코너 허용치 소폭 상향, 멈춤 150→100ms)
+       약 0.2~0.3초 줄여 약 1.9~3.5초가 된다. 출발(departFrom) 속도는 그대로다. */
+    var forward = filletPath(way, 30);
+    animateRoute(clone, forward, {
+      reverse:false, cruise:720, accel:880, decel:1130, latAcc:4200,
+      endSpeed:0, startHeading:startHeading,
+      w:w0, h:h0,
+      token:token, smoke:true
+    }).then(function(ok){
+      if (!ok || token !== driveToken){ clone.remove(); slotEl.classList.remove("target"); return; }
+      return wait(100).then(function(){
+        if (token !== driveToken){ clone.remove(); slotEl.classList.remove("target"); return; }
+        /* 후진 주차 곡선: 차선에서 뒤로 물러나며 뒤가 칸 안쪽으로 들어가고,
+           앞은 왼쪽 아래(차선 쪽)를 향하게 된다 */
+        var axisX = Math.sin(BAY_ANGLE * Math.PI / 180);
+        var axisY = -Math.cos(BAY_ANGLE * Math.PI / 180);
+        var back = cubicPath(
+          [stageX, laneY],
+          [stageX + (fromEast ? 56 : -56), laneY],
+          [tx - axisX * 58, ty - axisY * 58],
+          [tx, ty]
+        );
+        return animateRoute(clone, back, {
+          reverse:true, cruise:260, accel:490, decel:600, latAcc:1750, endSpeed:0,
+          startHeading: fromEast ? -90 : 90,
+          w:baySize.w, h:baySize.h,
+          token:token, smoke:false
+        });
+      });
+    }).then(function(){
+      clone.remove();
+      slotEl.classList.remove("target");
+      if (token !== driveToken) return;   /* 그 사이 레벨이 바뀌었으면 도착 처리 없음 */
+      drivingCount--;
+      done();
+    });
+  }
+
+  /* 무지개 별 반짝임을 화면 좌표 기준 영역에 흩뿌린다 */
+  var RAINBOW = ["#e5484d","#f2762e","#ffd43b","#51cf66","#2f9eef","#8b5cf6","#ec6aa5"];
+  function spawnSparkles(cx, cy, w, h, count, palette, quick){
+    if (reducedMotion()) return;
+    var colors = palette || RAINBOW;
+    var screen = $("gameScreen");
+    for (var i = 0; i < count; i++){
+      var sp = document.createElement("span");
+      sp.className = "sparkle";
+      var size = 9 + Math.random() * 11;
+      sp.style.width = size + "px";
+      sp.style.height = size + "px";
+      sp.style.left = (cx + (Math.random() - 0.5) * w) + "px";
+      sp.style.top = (cy + (Math.random() - 0.5) * h) + "px";
+      sp.style.setProperty("--sc", colors[i % colors.length]);
+      /* quick(충돌 반짝임)은 뿅 하고 바로 끝나게 짧게 띄운다 */
+      sp.style.animationDelay = (Math.random() * (quick ? 0.08 : 0.28)) + "s";
+      if (quick) sp.style.animationDuration = "0.45s";
+      screen.appendChild(sp);
+      setTimeout(function(el){ return function(){ el.remove(); }; }(sp), quick ? 650 : 1150);
+    }
+  }
+
+  /* ---------- 제거 부스터: 헬기 집게로 VIP 칸에 내려놓기 (영상 분석) ----------
+     선택하면 왼쪽 빈 구역에 VIP 칸이 나타나고, 헬기가 날아와 케이블 집게로
+     차량을 집어 들어 VIP 칸에 내려놓은 뒤 날아간다. VIP 차량도 승객을 태운다. */
+  function heliHTML(){
+    return '<svg class="body" viewBox="0 0 120 72" aria-hidden="true">' +
+      '<path d="M68,33 L110,23 L112,32 L72,45 Z" fill="#e08a1e" stroke="#20242f" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="M106,11 L117,9 L115,35 L104,33 Z" fill="#d64545" stroke="#20242f" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<ellipse cx="110" cy="22" rx="3" ry="11" fill="#2b3446" opacity=".65"/>' +
+      '<ellipse cx="44" cy="40" rx="36" ry="25" fill="#f6b73c" stroke="#20242f" stroke-width="4.5"/>' +
+      '<path d="M12,50 Q44,70 76,50 Q70,64 44,65 Q18,64 12,50 Z" fill="#d98a1c" opacity=".75"/>' +
+      '<ellipse cx="34" cy="23" rx="18" ry="6.5" fill="#ffffff" opacity=".45" transform="rotate(-11 34 23)"/>' +
+      '<ellipse cx="24" cy="36" rx="16" ry="14" fill="#a9def3" stroke="#20242f" stroke-width="4"/>' +
+      '<ellipse cx="17" cy="29" rx="6.5" ry="3.4" fill="#ffffff" opacity=".92" transform="rotate(-26 17 29)"/>' +
+      '<circle cx="59" cy="34" r="6.5" fill="#a9def3" stroke="#20242f" stroke-width="3.2"/>' +
+      '<rect x="41" y="7" width="6" height="11" rx="2" fill="#2b3446"/>' +
+      '<g class="rotor"><ellipse cx="44" cy="7" rx="51" ry="4.4" fill="#2b3446" opacity=".88"/></g>' +
+      '<circle cx="44" cy="7" r="4.6" fill="#20242f"/>' +
+      '<path d="M31,61 L26,68 M57,61 L62,68 M15,68 H74" stroke="#20242f" stroke-width="4" stroke-linecap="round" fill="none"/>' +
+      "</svg>" +
+      '<span class="heli-cable"></span>' +
+      '<span class="heli-claw"><svg viewBox="0 0 38 28" aria-hidden="true">' +
+      '<rect x="13.5" y="0" width="11" height="8" rx="2.5" fill="#2b3446" stroke="#14181f" stroke-width="2"/>' +
+      '<path class="arm-l" d="M15,6 C6,11 3.5,19 8,27" stroke="#2b3446" stroke-width="4.6" fill="none" stroke-linecap="round"/>' +
+      '<path class="arm-r" d="M23,6 C32,11 34.5,19 30,27" stroke="#2b3446" stroke-width="4.6" fill="none" stroke-linecap="round"/>' +
+      "</svg></span>";
+  }
+  function animateEl(el, frames, duration, easing){
+    return new Promise(function(resolve){
+      var anim = el.animate(frames, { duration:duration, easing:easing || "ease-in-out", fill:"forwards" });
+      anim.onfinish = resolve;
+      anim.oncancel = resolve;
+    });
+  }
+  async function heliCarry(v, el){
+    var screen = $("gameScreen");
+    var token = driveToken;
+    busy = true;
+    /* 왼쪽 빈 구역에 VIP 칸이 먼저 나타난다 */
+    vipSlotEl.hidden = false;
+    bayZone.classList.add("vip-on");
+    vipSlotEl.innerHTML = '<span class="vip-label">VIP</span>';
+    function placeVip(){
+      vip = { veh:v, boarded:0 };
+      renderAll(); renderVip(true);
+      if (queue.length && queue[0] !== v.color && !matchingSlot()) setMsg(mismatchMsg(v), false, true);
+      else setMsg(COLORS[v.color].name + " " + KIND[v.len] + "을(를) VIP 칸에 놓았어요.", false, true);
+      busy = false;
+      wait(90).then(boarding);
+    }
+    if (reducedMotion() || !el.animate){
+      parking = parking.filter(function(p){ return p.id !== v.id; });
+      placeVip();
+      return;
+    }
+    var sRect = screen.getBoundingClientRect();
+    var r = el.getBoundingClientRect();
+    var t = vipSlotEl.getBoundingClientRect();
+    var vx = r.left + r.width / 2 - sRect.left, vy = r.top + r.height / 2 - sRect.top;
+    var px = t.left + t.width / 2 - sRect.left, py = t.top + t.height / 2 - sRect.top;
+    var baySize = bayVehSize(v.len);               /* 주차장 차량과 같은 고정 크기 */
+    var w0 = baySize.w, h0 = baySize.h;
+    var a0 = { u:0, r:90, d:180, l:-90 }[v.dir];
+    var a1 = BAY_FRONT_ANGLE;
+    while (a1 - a0 > 180) a1 -= 360;
+    while (a0 - a1 > 180) a1 += 360;
+
+    var clone = document.createElement("div");
+    clone.className = "drive-clone";
+    clone.setAttribute("aria-hidden", "true");
+    /* 제거 부스터로 선택된 차량도 선택 즉시 화살표가 사라진다 */
+    clone.innerHTML = vehArt(v.len, "u", COLORS[v.color].hex, true);
+    clone.style.left = vx + "px";
+    clone.style.top = vy + "px";
+    clone.style.width = w0 + "px";
+    clone.style.height = h0 + "px";
+    clone.style.transform = "translate(-50%,-50%) rotate(" + a0 + "deg)";
+    screen.appendChild(clone);
+    parking = parking.filter(function(p){ return p.id !== v.id; });
+    renderLot(); renderBoosters();
+
+    var heli = document.createElement("div");
+    heli.className = "heli";
+    heli.setAttribute("aria-hidden", "true");
+    heli.innerHTML = heliHTML();
+    screen.appendChild(heli);
+    var cable = heli.querySelector(".heli-cable");
+    var claw = heli.querySelector(".heli-claw");
+    setMsg("헬기가 차량을 집어 VIP 칸으로 옮기고 있어요.", false, true);
+
+    function heliFrame(x, y, rot){
+      return { transform:"translate(" + x.toFixed(1) + "px," + y.toFixed(1) +
+        "px) translate(-50%,-50%) rotate(" + rot + "deg)" };
+    }
+    function cloneFrame(x, y, rot){
+      return { transform:"translate(-50%,-50%) translate(" + (x - vx).toFixed(1) + "px," +
+        (y - vy).toFixed(1) + "px) rotate(" + rot.toFixed(1) + "deg)",
+        width:w0 + "px", height:h0 + "px" };
+    }
+    var hoverY = Math.max(60, vy - h0 / 2 - 64);
+    var ext = Math.max(14, (vy - h0 / 2 + 15) - (hoverY + 48));
+    heli.style.transform = heliFrame(sRect.width + 84, 66, -5).transform;
+
+    /* 1) 헬기가 차량 위로 날아온다 (집게는 몸통 중심보다 왼쪽에 달려 있다) */
+    await animateEl(heli, [
+      heliFrame(sRect.width + 84, 66, -5),
+      heliFrame((vx + sRect.width) / 2, Math.min(hoverY, 120) - 10, -8),
+      heliFrame(vx + 9, hoverY, 0)
+    ], 620, "cubic-bezier(.3,.7,.4,1)");
+    if (token !== driveToken) return;
+    /* 2) 케이블을 내려 집게로 차량을 집는다 */
+    await Promise.all([
+      animateEl(cable, [{ height:"8px" }, { height:(ext + 8) + "px" }], 380),
+      animateEl(claw, [{ top:"52px" }, { top:(52 + ext) + "px" }], 380)
+    ]);
+    if (token !== driveToken) return;
+    claw.classList.add("grabbed");
+    spawnSparkles(vx, vy - h0 / 2, 70, 26, 9);
+    await animateEl(clone, [
+      cloneFrame(vx, vy, a0),
+      cloneFrame(vx, vy - 2, a0)
+    ], 170, "ease-out");
+    if (token !== driveToken) return;
+    /* 3) 들어 올려 VIP 칸 위로 날아간다 (차량이 살짝 흔들린다) */
+    var liftY = vy - 54;
+    await Promise.all([
+      animateEl(heli, [heliFrame(vx + 9, hoverY, 0), heliFrame(vx + 9, hoverY - 54, 2)], 460, "ease-out"),
+      animateEl(clone, [
+        cloneFrame(vx, vy - 2, a0),
+        cloneFrame(vx, liftY, a0 + (a1 - a0) * 0.35)
+      ], 460, "ease-out")
+    ]);
+    if (token !== driveToken) return;
+    var aboveY = py - 60;
+    await Promise.all([
+      animateEl(heli, [
+        heliFrame(vx + 9, hoverY - 54, 2),
+        heliFrame((vx + px) / 2 + 9, Math.min(hoverY - 54, aboveY - 86) - 12, -8),
+        heliFrame(px + 9, aboveY - baySize.h / 2 - 42, 0)
+      ], 720, "cubic-bezier(.45,.05,.35,1)"),
+      animateEl(clone, [
+        cloneFrame(vx, liftY, a0 + (a1 - a0) * 0.35),
+        cloneFrame((vx + px) / 2, Math.min(liftY, aboveY) - 16, a1 + 5),
+        cloneFrame(px, aboveY, a1)
+      ], 720, "cubic-bezier(.45,.05,.35,1)")
+    ]);
+    if (token !== driveToken) return;
+    /* 4) VIP 칸에 살며시 내려놓고 집게를 푼다 */
+    await Promise.all([
+      animateEl(clone, [cloneFrame(px, aboveY, a1),
+        cloneFrame(px, py, a1)], 430, "ease-out"),
+      animateEl(cable, [{ height:(ext + 8) + "px" }, { height:(ext + 68) + "px" }], 430, "ease-out"),
+      animateEl(claw, [{ top:(52 + ext) + "px" }, { top:(112 + ext) + "px" }], 430, "ease-out")
+    ]);
+    if (token !== driveToken) return;
+    claw.classList.remove("grabbed");
+    spawnSparkles(px, py, 84, 90, 12);
+    await wait(150);
+    if (token !== driveToken) return;
+    clone.remove();
+    placeVip();
+    /* 5) 헬기는 왼쪽 위로 날아가 사라진다 */
+    await Promise.all([
+      animateEl(cable, [{ height:(ext + 68) + "px" }, { height:"8px" }], 300),
+      animateEl(claw, [{ top:(112 + ext) + "px" }, { top:"52px" }], 300)
+    ]);
+    await animateEl(heli, [
+      heliFrame(px + 9, aboveY - baySize.h / 2 - 42, 0),
+      heliFrame(px - 70, aboveY - baySize.h / 2 - 96, -9),
+      heliFrame(-96, 64, -7)
+    ], 620, "cubic-bezier(.5,.05,.7,.4)");
+    heli.remove();
+  }
+
+  /* ---------- 막힌 차량: 앞차에 살짝 부딪히고 후진해 제자리로 ----------
+     화살표 방향으로 나아가 가로막은 차량에 닿는 순간 앞차가 살짝
+     밀렸다 제자리로 돌아오고, 부딪힌 차는 튕기듯 조금 물러난 뒤
+     후진해서 원래 자리로 돌아간다. 앞차까지 거리가 멀면 그만큼
+     더 나아갔다가 돌아온다. */
+  function nearestBlocker(v){
+    var r = vehRect(v), best = null;
+    parking.forEach(function(o){
+      if (o.id === v.id) return;
+      var s = vehRect(o), gap = null;
+      if (v.dir === "u" && s.y + s.h <= r.y + 0.01 && s.x < r.x + r.w && r.x < s.x + s.w)
+        gap = r.y - (s.y + s.h);
+      else if (v.dir === "d" && s.y >= r.y + r.h - 0.01 && s.x < r.x + r.w && r.x < s.x + s.w)
+        gap = s.y - (r.y + r.h);
+      else if (v.dir === "l" && s.x + s.w <= r.x + 0.01 && s.y < r.y + r.h && r.y < s.y + s.h)
+        gap = r.x - (s.x + s.w);
+      else if (v.dir === "r" && s.x >= r.x + r.w - 0.01 && s.y < r.y + r.h && r.y < s.y + s.h)
+        gap = s.x - (r.x + r.w);
+      if (gap !== null && (!best || gap < best.gap))
+        best = { veh:o, gap:Math.max(0, gap) };
+    });
+    return best;
+  }
+  function bumpBlocked(v, el){
+    if (reducedMotion() || !el.animate || el.classList.contains("bumping")) return;
+    var hit = nearestBlocker(v);
+    if (!hit) return;
+    var vec = { u:[0,-1], d:[0,1], l:[-1,0], r:[1,0] }[v.dir];
+    /* 앞차에 닿을 때까지 나아가 살짝 눌러 붙는다. 바로 붙어 있어도
+       움직임이 보이도록 최소 5px은 나아간다(앞차가 함께 밀려나
+       실제로 겹쳐 보이지는 않는다). */
+    var travel = Math.max(hit.gap + 1.5, 5);
+    /* 부딪히고 후진하는 과정 전체를 이전보다 약간만 빠르게 */
+    var fwdMs = Math.round(Math.max(150, Math.min(380, 135 + travel * 2.1)));
+    var holdMs = 60;                            /* 부딪힌 채 잠깐 눌려 있는 시간 */
+    var backMs = Math.round(fwdMs * 1.1 + 70);  /* 후진은 전진보다 조금 느긋하게 */
+    var total = fwdMs + holdMs + backMs;
+    function at(dist){
+      return "translate(" + (vec[0] * dist).toFixed(1) + "px," +
+        (vec[1] * dist).toFixed(1) + "px)";
+    }
+    el.classList.add("bumping");
+    var anim = el.animate([
+      /* 가속하며 앞차 쪽으로 나아간다 */
+      { transform:at(0), offset:0, easing:"cubic-bezier(.45,.05,.75,.6)" },
+      /* 앞차에 쿵 닿는다 */
+      { transform:at(travel), offset:fwdMs / total, easing:"ease-out" },
+      /* 튕기듯 살짝 물러난다 */
+      { transform:at(travel - 2), offset:(fwdMs + holdMs) / total,
+        easing:"cubic-bezier(.45,.05,.35,1)" },
+      /* 후진해 제자리를 살짝 지나친다 */
+      { transform:at(-1.6), offset:(fwdMs + holdMs + backMs * 0.82) / total,
+        easing:"ease-out" },
+      { transform:at(0), offset:1 }
+    ], { duration:total });
+    var done = function(){ el.classList.remove("bumping"); };
+    anim.onfinish = done;
+    anim.oncancel = done;
+
+    /* 부딪힌 앞차도 같은 방향으로 살짝 밀렸다가 제자리로 돌아온다 */
+    var blockerEl = lot.querySelector('[data-veh="' + hit.veh.id + '"]');
+    if (blockerEl && blockerEl.animate && !blockerEl.classList.contains("bumping")){
+      blockerEl.classList.add("bumping");
+      var bAnim = blockerEl.animate([
+        { transform:at(0), offset:0, easing:"ease-out" },
+        { transform:at(3.5), offset:0.32, easing:"ease-in-out" },
+        { transform:at(-0.8), offset:0.78, easing:"ease-out" },
+        { transform:at(0), offset:1 }
+      ], { duration:290, delay:Math.max(0, fwdMs - 15) });
+      var bDone = function(){ blockerEl.classList.remove("bumping"); };
+      bAnim.onfinish = bDone;
+      bAnim.oncancel = bDone;
+    }
+
+    /* 닿는 지점(앞차와 겹치는 구간의 가운데)에 표창 반짝임 2개만 뿅 */
+    var r = vehRect(v), s = vehRect(hit.veh), cx, cy;
+    if (vec[1]){
+      cx = (Math.max(r.x, s.x) + Math.min(r.x + r.w, s.x + s.w)) / 2;
+      cy = (vec[1] < 0 ? r.y : r.y + r.h) + vec[1] * travel;
+    } else {
+      cy = (Math.max(r.y, s.y) + Math.min(r.y + r.h, s.y + s.h)) / 2;
+      cx = (vec[0] < 0 ? r.x : r.x + r.w) + vec[0] * travel;
+    }
+    var sRect = $("gameScreen").getBoundingClientRect();
+    var lRect = lot.getBoundingClientRect();
+    var px = lRect.left - sRect.left + cx;
+    var py = lRect.top - sRect.top + cy;
+    setTimeout(function(){
+      if (el.isConnected)
+        spawnSparkles(px, py, 20, 20, 2, ["#ffd43b", "#fff3bf", "#ffa94d"], true);
+    }, Math.max(0, fwdMs - 15));
+  }
+
+  /* ---------- vehicle click ---------- */
+  lot.addEventListener("click", function(e){
+    var el = e.target.closest("[data-veh]");
+    if (!el || busy || over) return;
+    var id = Number(el.getAttribute("data-veh"));
+    var v = null;
+    parking.forEach(function(p){ if (p.id === id) v = p; });
+    if (!v) return;
+
+    if (removeMode){
+      /* 선택하면 왼쪽에 VIP 칸이 나타나고 헬기가 집게로 집어 그곳에 내려놓는다 */
+      boosters.remove--;
+      removeMode = false;
+      heliCarry(v, el);
+      return;
+    }
+
+    var emptyIdx = -1;
+    for (var i = 0; i < BAY_COUNT; i++) if (!bays[i]){ emptyIdx = i; break; }
+    if (emptyIdx < 0){
+      bayRow.classList.remove("shake"); void bayRow.offsetWidth; bayRow.classList.add("shake");
+      setMsg("더이상 주차공간이 없습니다 😢", true);
+      return;
+    }
+    if (!isExitable(v, parking)){
+      /* 앞에 가로막은 차에 살짝 부딪히고 후진해 제자리로 돌아간다 */
+      bumpBlocked(v, el);
+      setMsg(COLORS[v.color].name + " " + KIND[v.len] + "은(는) " + ARROW[v.dir] +
+        " 방향이 막혀 있어요. 바깥쪽 차량부터 빼내세요.", true);
+      return;
+    }
+    setMsg("");
+    /* 칸을 먼저 예약해 둔다. 이 차가 주차 칸에 다 들어가기 전에도
+       다음 차를 눌러 남은 칸으로 바로 보낼 수 있다. */
+    var slot = { veh:v, boarded:0, arriving:true };
+    bays[emptyIdx] = slot;
+    driveToBay(v, el, emptyIdx, false, function(){
+      parking = parking.filter(function(p){ return p.id !== id; });
+      renderLot(); renderBoosters();
+    }, function(){
+      slot.arriving = false;
+      renderAll(); renderBays(emptyIdx);
+      if (queue.length && queue[0] !== v.color && !matchingSlot())
+        setMsg(mismatchMsg(v));
+      else setMsg("");
+      wait(80).then(boarding);
+    });
+  });
+
+  /* ---------- boosters ---------- */
+  /* 리믹스의 조건: 차의 색이 바뀌는 게 아니라 지금 있는 차들의
+     위치가 바뀌는 것이다. 그래서 각 차량의 색·정원·방향은 그 차에
+     그대로 붙어 있고, 바뀌는 것은 위치(px, py)뿐이다.
+     배치는 사각형 틀에 맞추지 않는다. 예전처럼 일정한 너비의 상자
+     안에 위에서부터 쌓으면 위·옆 가장자리가 평평하게 맞아 결국
+     직사각형 덩어리가 된다. 대신 차량을 한 대씩 기존 묶음의 옆면에
+     붙여 가며 묶음을 키운다. 붙일 때는 옆 차량과 맞닿는 길이가
+     길수록(차 사이 빈틈이 없을수록) 우대하고, 묶음의 평평한
+     가장자리와 나란히 맞아떨어지는 자리는 벌점을 줘서 피한다.
+     그래서 모서리가 비고 가장자리가 계단처럼 꺾이며 일부 차량이
+     튀어나온 윤곽이 된다. 완성된 후보도 윤곽으로 채점한다:
+     감싸는 사각형의 네 변에 차량이 얼마나 평평하게 붙어 있는지,
+     네 모서리가 차 있는지, 감싸는 넓이를 차량이 얼마나 채우는지를
+     보고 직사각형에 가까울수록 크게 벌점을 준다. 방향이 차에
+     고정돼 있으므로 향한 방향 쪽 바깥에 놓이는 배치를 우대하고,
+     화살표 앞길 기준으로 전부 빼낼 수 있으며 맨 앞 승객과 같은 색
+     차량이 바로 나갈 수 있고 실제로 많은 차의 자리가 바뀐 배치를
+     골라 돌려준다. */
+  function packTight(list, wantColor){
+    var GAP = 2;
+    var area = list.reduce(function(sum, v){
+      var s = bayVehSize(v.len); return sum + s.w * s.h;
+    }, 0);
+    /* 감싸는 크기의 목표: 차량 넓이의 약 1.28배. 나머지는 모서리와
+       가장자리의 들쭉날쭉한 빈 부분이지, 차 사이의 빈틈이 아니다. */
+    var aspect = Math.max(0.7, Math.min(1.05, lotW / Math.max(1, lotH)));
+    var targetArea = area / 0.78;
+    var targetW = Math.sqrt(targetArea * aspect);
+    var targetH = targetArea / targetW;
+    var attempts = list.length <= 8 ? 180
+      : list.length <= 14 ? 130
+      : list.length <= 20 ? 100 : 85;
+    var bestPack = null;
+
+    function contactOf(x, y, w, h, placed){
+      var con = 0;
+      for (var i = 0; i < placed.length; i++){
+        var p = placed[i];
+        if (Math.abs(x + w + GAP - p.x) < 0.6 || Math.abs(p.x + p.w + GAP - x) < 0.6)
+          con += Math.max(0, Math.min(y + h, p.y + p.h) - Math.max(y, p.y));
+        if (Math.abs(y + h + GAP - p.y) < 0.6 || Math.abs(p.y + p.h + GAP - y) < 0.6)
+          con += Math.max(0, Math.min(x + w, p.x + p.w) - Math.max(x, p.x));
+      }
+      return con;
+    }
+
+    for (var attempt = 0; attempt < attempts; attempt++){
+      var noiseW = [200, 600, 1300, 2600][Math.floor(Math.random() * 4)];
+      var contactW = [16, 24, 36][Math.floor(Math.random() * 3)];
+      var orderMode = Math.random();
+      var items = list.map(function(v){
+        var s = bayVehSize(v.len);
+        var key = orderMode < 0.55 ? s.w * s.h * (0.7 + Math.random() * 0.7)
+          : orderMode < 0.8 ? Math.max(s.w, s.h) * (0.7 + Math.random() * 0.7)
+          : Math.random() * 3000;
+        return { src:v, s:s, vert:(v.dir === "u" || v.dir === "d"), key:key };
+      }).sort(function(a, b){ return b.key - a.key; });
+
+      var placed = [];
+      var first = items[0];
+      placed.push({ src:first.src, x:0, y:0,
+        w:first.vert ? first.s.w : first.s.h,
+        h:first.vert ? first.s.h : first.s.w });
+      var failed = false;
+
+      for (var n = 1; n < items.length && !failed; n++){
+        var item = items[n];
+        var w = item.vert ? item.s.w : item.s.h;
+        var h = item.vert ? item.s.h : item.s.w;
+        var minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity;
+        placed.forEach(function(p){
+          minx = Math.min(minx, p.x); miny = Math.min(miny, p.y);
+          maxx = Math.max(maxx, p.x + p.w); maxy = Math.max(maxy, p.y + p.h);
+        });
+        var cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
+        var bboxArea = (maxx - minx) * (maxy - miny);
+        /* 기존 차량의 옆면에 붙는 자리만 후보로 삼는다. 정렬 위치를
+           시작·끝·가운데·엇갈린 위치로 나눠, 가장자리가 한 줄로
+           맞지 않고 계단처럼 꺾이게 한다. */
+        var candMap = {}, cands = [];
+        function addCand(x, y){
+          var k = (x + 600) * 2000 + (y + 600);
+          if (!candMap[k]){ candMap[k] = 1; cands.push([x, y]); }
+        }
+        placed.forEach(function(p){
+          var ys = [p.y, p.y + p.h - h, p.y + Math.round((p.h - h) / 2),
+                    p.y + p.h - 16, p.y - h + 16];
+          var xs = [p.x, p.x + p.w - w, p.x + Math.round((p.w - w) / 2),
+                    p.x + p.w - 16, p.x - w + 16];
+          ys.forEach(function(y){
+            addCand(p.x - w - GAP, y);
+            addCand(p.x + p.w + GAP, y);
+          });
+          xs.forEach(function(x){
+            addCand(x, p.y - h - GAP);
+            addCand(x, p.y + p.h + GAP);
+          });
+        });
+        var dirVec = { u:[0,-1], d:[0,1], l:[-1,0], r:[1,0] }[item.src.dir];
+        var best = null;
+        for (var ci = 0; ci < cands.length; ci++){
+          var x = cands[ci][0], y = cands[ci][1], con = 0, bad = false;
+          for (var pi = 0; pi < placed.length; pi++){
+            var p = placed[pi];
+            if (x < p.x + p.w + GAP - 0.01 && p.x < x + w + GAP - 0.01 &&
+                y < p.y + p.h + GAP - 0.01 && p.y < y + h + GAP - 0.01){
+              bad = true; break;
+            }
+            if (Math.abs(x + w + GAP - p.x) < 0.6 || Math.abs(p.x + p.w + GAP - x) < 0.6)
+              con += Math.max(0, Math.min(y + h, p.y + p.h) - Math.max(y, p.y));
+            if (Math.abs(y + h + GAP - p.y) < 0.6 || Math.abs(p.y + p.h + GAP - y) < 0.6)
+              con += Math.max(0, Math.min(x + w, p.x + p.w) - Math.max(x, p.x));
+          }
+          /* 옆면과 최소 12px는 맞닿아야 한다. 동떨어진 자리나
+             모서리만 스치는 자리는 차 사이 빈 공간으로 보인다. */
+          if (bad || con < 12) continue;
+          var nbw = Math.max(maxx, x + w) - Math.min(minx, x);
+          var nbh = Math.max(maxy, y + h) - Math.min(miny, y);
+          var flush = (x === minx) + (x + w === maxx) +
+                      (y === miny) + (y + h === maxy);
+          var protrude = (x < minx || x + w > maxx || y < miny || y + h > maxy) ? 1 : 0;
+          var outward = dirVec[0] * ((x + w / 2) - cx) + dirVec[1] * ((y + h / 2) - cy);
+          var score = (nbw * nbh - bboxArea) * 0.42
+            + Math.max(0, nbw - targetW) * 300
+            + Math.max(0, nbh - targetH) * 300
+            - con * contactW
+            - outward * 6
+            + flush * 320
+            - protrude * 160
+            + Math.abs(Math.log((nbw / nbh) / aspect)) * 900
+            + Math.random() * noiseW;
+          if (!best || score < best.score) best = { score:score, x:x, y:y };
+        }
+        if (!best){ failed = true; break; }
+        placed.push({ src:item.src, x:best.x, y:best.y, w:w, h:h });
+      }
+      if (failed) continue;
+
+      var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      placed.forEach(function(p){
+        minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
+        maxX = Math.max(maxX, p.x + p.w); maxY = Math.max(maxY, p.y + p.h);
+      });
+      var bw = maxX - minX, bh = maxY - minY;
+      if (bw > 302 || bh > 330) continue;
+      var occ = area / (bw * bh);
+      /* 윤곽 채점: 네 변에 평평하게 붙은 비율(flush)과 찬 모서리
+         수, 채움 비율이 직사각형에 가까울수록 벌점이 크다. */
+      var top = 0, bottom = 0, left = 0, right = 0, corners = 0;
+      placed.forEach(function(p){
+        if (p.y === minY) top += p.w;
+        if (p.y + p.h === maxY) bottom += p.w;
+        if (p.x === minX) left += p.h;
+        if (p.x + p.w === maxX) right += p.h;
+      });
+      [[minX, minY], [maxX - 1, minY], [minX, maxY - 1], [maxX - 1, maxY - 1]]
+        .forEach(function(c){
+          if (placed.some(function(p){
+            return p.x <= c[0] && c[0] < p.x + p.w && p.y <= c[1] && c[1] < p.y + p.h;
+          })) corners++;
+        });
+      var flushRatio = ((top + bottom) / (2 * bw) + (left + right) / (2 * bh)) / 2;
+      var minCon = Infinity;
+      placed.forEach(function(p, i){
+        var others = placed.filter(function(_, j){ return j !== i; });
+        minCon = Math.min(minCon, contactOf(p.x, p.y, p.w, p.h, others));
+      });
+      if (list.length > 2 && minCon < 12) continue;
+      var shapeScore = flushRatio * 1700 + corners * 320
+        + Math.abs(occ - 0.78) * 3400
+        + Math.max(0, occ - 0.86) * 24000
+        + Math.max(0, flushRatio - 0.55) * 6000
+        + Math.max(0, bw - targetW * 1.14) * 18
+        + Math.max(0, bh - targetH * 1.14) * 18
+        - Math.min(minCon, 60) * 3;
+
+      /* 묶음을 좌우·상하로 뒤집어 놓는 것도 위치만 바뀌는 배치라
+         함께 후보에 넣는다(차의 색·정원·방향은 뒤집어도 그대로다).
+         윤곽 점수는 뒤집어도 같고, 나갈 수 있는지는 달라진다. */
+      var flipList = [[0,0],[1,0],[0,1],[1,1]];
+      for (var fi = 0; fi < flipList.length; fi++){
+        var fx = flipList[fi][0], fy = flipList[fi][1];
+        var veh = placed.map(function(p){
+          var px = fx ? maxX - (p.x + p.w) : p.x - minX;
+          var py = fy ? maxY - (p.y + p.h) : p.y - minY;
+          return { id:p.src.id, px:Math.round(px), py:Math.round(py),
+                   len:p.src.len, dir:p.src.dir, color:p.src.color };
+        });
+        if (!solvable(veh)) continue;
+        var frontOk = !wantColor ||
+          !veh.some(function(v){ return v.color === wantColor; }) ||
+          veh.some(function(v){
+            return v.color === wantColor && isExitable(v, veh);
+          });
+        var moved = veh.filter(function(v){
+          return !list.some(function(o){
+            return o.color === v.color && o.len === v.len &&
+              o.dir === v.dir && o.px === v.px && o.py === v.py;
+          });
+        }).length;
+        var rank = shapeScore - moved * 55 - (frontOk ? 10000000 : 0);
+        if (!bestPack || rank < bestPack.rank)
+          bestPack = { rank:rank, veh:veh, w:Math.round(bw), h:Math.round(bh),
+                       flush:flushRatio, corners:corners, occ:occ,
+                       frontOk:frontOk, moved:moved };
+        /* 원래 방향으로 이미 나갈 수 있으면 뒤집은 후보는 보지 않는다 */
+        if (fi === 0 && frontOk) break;
+      }
+      /* 윤곽이 확실히 깨졌고 앞 승객 색 차량이 바로 나갈 수 있는
+         배치를 찾으면 더 찾지 않는다. */
+      if (bestPack && attempt >= 24 && bestPack.frontOk &&
+          bestPack.flush < 0.38 && bestPack.corners <= 1 &&
+          bestPack.occ > 0.68 && bestPack.occ < 0.85 &&
+          bestPack.moved >= Math.ceil(list.length * 0.6))
+        break;
+    }
+    return bestPack;
+  }
+
+  /* 리믹스: 차량들이 무지개빛으로 반짝이는 동안, 지금 있는 차들의
+     위치만 섞여 다시 배치된다. 색은 어떤 차도 바뀌지 않으므로
+     색별 차량·정원도 그대로라 승객 수와 어긋날 일이 없다.
+     묶음 윤곽은 사각형 틀로 만들지 않는다. 모서리가 비고 가장자리가
+     꺾인 들쭉날쭉한 윤곽으로, 차 사이 빈 공간만 생기지 않게
+     밀착 배치한다. 배치를 찾지 못하면 색만 섞는 식의 대체는
+     하지 않고, 부스터를 쓰지 않은 채 다시 누르게 한다. */
+  $("boosterRemix").addEventListener("click", function(){
+    if (anyActivity() || over || boosters.remix <= 0 || parking.length <= 1) return;
+    removeMode = false;
+    var result = null, resultW = lotW, resultH = lotH;
+    var packed = packTight(parking, queue.length ? queue[0] : null);
+    if (packed){
+      result = packed.veh;
+      resultW = packed.w; resultH = packed.h;
+    }
+    if (!result){ setMsg("리믹스할 배치를 찾지 못했어요. 다시 눌러 보세요.", true, true); return; }
+    boosters.remix--;
+    var token = driveToken;
+    var screen = $("gameScreen");
+    var sRect = screen.getBoundingClientRect();
+    var lRect = lot.getBoundingClientRect();
+    var cx = lRect.left + lRect.width / 2 - sRect.left;
+    var cy = lRect.top + lRect.height / 2 - sRect.top;
+    if (reducedMotion()){
+      parking = result; lotW = resultW; lotH = resultH;
+      renderAll(); renderLot(true);
+      setMsg("차량 위치가 섞여 다시 배치됐어요.", false, true);
+      return;
+    }
+    /* 무지개빛으로 반짝이는 중간에 위치만 바뀐 배치로 교체된다 */
+    busy = true;
+    renderBoosters();
+    lot.classList.add("remix-flash");
+    spawnSparkles(cx, cy, lRect.width, lRect.height, 30);
+    setMsg("차량들이 무지개빛으로 반짝이며 섞이고 있어요.", false, true);
+    wait(390).then(function(){
+      if (token !== driveToken) return;
+      parking = result; lotW = resultW; lotH = resultH;
+      renderAll(); renderLot(true);
+      lot.classList.add("remix-flash");
+      spawnSparkles(cx, cy, lRect.width, lRect.height, 22);
+      return wait(430);
+    }).then(function(){
+      if (token !== driveToken) return;
+      lot.classList.remove("remix-flash");
+      busy = false;
+      renderBoosters();
+      setMsg("차량 위치가 섞여 다시 배치됐어요.", false, true);
+    });
+  });
+
+  $("boosterRemove").addEventListener("click", function(){
+    if (anyActivity() || over) return;
+    if (removeMode){
+      removeMode = false;
+      renderAll();
+      setMsg("");
+      return;
+    }
+    if (boosters.remove <= 0){ setMsg("제거 부스터를 다 썼어요.", true, true); return; }
+    if (vip){ setMsg("VIP 칸에 이미 차량이 있어요. 그 차량이 출발한 뒤에 쓸 수 있어요.", true, true); return; }
+    removeMode = true;
+    renderAll();
+    setMsg("지도에서 원하는 버스를 선택하세요. 다시 누르면 취소돼요.", false, true);
+  });
+
+  $("boosterSort").addEventListener("click", function(){
+    if (anyActivity() || over) return;
+    if (boosters.sort <= 0){ setMsg("정렬 부스터를 다 썼어요.", true, true); return; }
+    /* 정렬(영상 분석): 맨 앞 승객 색이 대기 중 차량 색으로 바뀌어 탑승이 이어진다 */
+    var slots = [];
+    if (vip) slots.push(vip);
+    bays.forEach(function(b){ if (b) slots.push(b); });
+    if (!slots.length){
+      setMsg("정렬은 대기 칸에 차량이 있을 때 쓸 수 있어요.", true, true);
+      return;
+    }
+    var target = [];
+    slots.forEach(function(s){
+      var remain = CAP[s.veh.len] - s.boarded;
+      for (var i = 0; i < remain; i++) target.push(s.veh.color);
+    });
+    for (var i = 0; i < target.length && i < queue.length; i++){
+      if (queue[i] === target[i]) continue;
+      var j = -1;
+      for (var k = i + 1; k < queue.length; k++)
+        if (queue[k] === target[i]){ j = k; break; }
+      /* 뒤쪽에 같은 색 승객이 있을 때만 자리를 맞바꾼다. 없는 색을
+         새로 만들어 내면 색별 승객 수가 차량 총 정원과 어긋나,
+         그 색 차량이 다 출발한 뒤에도 승객이 남을 수 있다. */
+      if (j >= 0){ var tmp = queue[i]; queue[i] = queue[j]; queue[j] = tmp; }
+    }
+    boosters.sort--;
+    removeMode = false;
+    renderAll();
+    /* 색이 바뀐 앞쪽 승객들이 번쩍이며 튀고, 곧바로 탑승이 이어진다 */
+    var changed = Math.min(target.length, VISIBLE_MAX);
+    for (var n = 0; n < changed && n < paxEls.length; n++)
+      paxEls[n].classList.add("sort-flash");
+    if (paxEls.length){
+      var screen = $("gameScreen");
+      var sRect = screen.getBoundingClientRect();
+      var fRect = paxEls[0].getBoundingClientRect();
+      spawnSparkles(fRect.left + fRect.width / 2 - sRect.left + 60,
+        fRect.top + fRect.height / 2 - sRect.top, 170, 44, 16);
+    }
+    setMsg("맨 앞 승객 색이 대기 차량 색으로 바뀌었어요. 탑승이 이어져요.", false, true);
+    wait(420).then(boarding);
+  });
+
+  /* ---------- controls ---------- */
+  $("levelRow").addEventListener("click", function(e){
+    var btn = e.target.closest("[data-level]");
+    if (btn) loadLevel(Number(btn.getAttribute("data-level")));
+  });
+  $("resetLevel").addEventListener("click", function(){ loadLevel(level); });
+  $("overlayRetry").addEventListener("click", function(){ loadLevel(level); });
+  function goNext(){ if (level < LEVELS.length - 1) loadLevel(level + 1); }
+  $("overlayNext").addEventListener("click", goNext);
+  $("nextLevelBtn").addEventListener("click", goNext);
+
+  /* 정원 범례의 미니 차량도 같은 일러스트로 채운다 */
+  document.querySelectorAll("[data-mini-len]").forEach(function(el){
+    el.innerHTML = vehArt(Number(el.getAttribute("data-mini-len")), "r",
+      el.getAttribute("data-mini-color"));
+  });
+
+  loadLevel(0);
+})();
+</script>
+</body>
+</html>
