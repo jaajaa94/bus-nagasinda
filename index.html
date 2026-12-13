@@ -1,13 +1,5 @@
 <!doctype html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>버스 나가신다</title>
-<meta name="description" content="주차장의 차량을 점선 대기 칸으로 보내 같은 색 승객을 태우는 퍼즐 게임">
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<style>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>버스 나가신다</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><style>
   :root{
     --bg:#e8ebf2; --panel:#ffffff; --panel2:#f2f4f9; --ink:#171a26; --sub:#5b6276;
     --line:#d5dae6; --accent:#0e9594; --accent-ink:#ffffff; --danger:#d64545;
@@ -381,8 +373,12 @@
     border:3px solid #8a6a4a;border-bottom:0;border-radius:10px 10px 0 0;
     box-shadow:inset 0 0 17px rgba(0,0,0,.68),inset 5px 0 0 rgba(255,255,255,.07);
   }
+  /* 문 위 차양(그늘막): 문 꼭대기(80px)에 딱 붙어 있던 것을 12px 내려
+     문 위쪽을 덮게 한다. 차양이 문보다 앞에 보이도록 z-index를 문보다
+     높게 둔다(문 span이 뒤에 있어 그냥 두면 문이 차양 아래쪽을 가린다).
+     세로줄 맨 위 승객 머리(y 59px)보다는 위에 남아 머리를 가리지 않는다. */
   .house .awning{
-    position:absolute;left:calc(81.25% - 30px);bottom:80px;width:60px;height:15px;
+    position:absolute;z-index:2;left:calc(81.25% - 30px);bottom:68px;width:60px;height:15px;
     background:
       linear-gradient(rgba(255,255,255,.4),transparent 55%),
       repeating-linear-gradient(90deg,#e5484d 0 10px,#fff 10px 20px);
@@ -831,6 +827,29 @@
   }
   .center-msg.show{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1)}
   @media (max-width:400px){.center-msg{font-size:15px;padding:13px 16px}}
+  /* 주차공간 없음 배지 바로 아래 다시하기 버튼: 배지와 함께 나타났다가
+     함께 사라진다. 배지와 달리 클릭을 받아야 해서 pointer-events를 켠다. */
+  .center-retry{
+    position:absolute;left:50%;top:calc(50% + 42px);z-index:7;
+    transform:translate(-50%,10px) scale(.85);
+    border:2.5px solid rgba(255,255,255,.8);border-radius:99px;
+    background:linear-gradient(#f0564f,#d63a3a 78%);color:#fff;
+    font-size:15.5px;font-weight:900;letter-spacing:-.01em;
+    padding:11px 30px;min-height:46px;white-space:nowrap;
+    box-shadow:0 5px 0 #8f1f1f,0 16px 30px rgba(15,22,34,.4),
+      inset 0 2px 0 rgba(255,255,255,.4);
+    text-shadow:0 2px 0 rgba(120,20,20,.45);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .22s ease .12s,transform .26s cubic-bezier(.2,1.45,.4,1) .12s,visibility .22s;
+  }
+  .center-retry[hidden]{display:none}
+  .center-retry.show{
+    opacity:1;visibility:visible;pointer-events:auto;
+    transform:translate(-50%,0) scale(1);
+  }
+  .center-retry:active{transform:translate(-50%,3px) scale(1);
+    box-shadow:0 2px 0 #8f1f1f,0 10px 20px rgba(15,22,34,.4),
+      inset 0 2px 0 rgba(255,255,255,.4)}
   .booster-row{display:flex;gap:10px;padding:8px 14px 16px;background:#a9bcc9}
   .booster{
     flex:1;position:relative;border:2.5px solid #14532d;border-radius:16px;
@@ -1037,13 +1056,7 @@
     .hist-media{grid-template-columns:1fr 1fr}
     .hist-media figure.vidfig{grid-column:1/-1;max-width:280px;margin:0 auto;width:100%}
   }
-</style>
-</head>
-<body>
-<main style="max-width:1080px;margin:0 auto;padding:22px 16px 40px">
-<h1 style="font-size:24px;margin:0 0 6px">버스 나가신다</h1>
-<p style="color:var(--sub);margin:0 0 16px;line-height:1.6;font-size:14px">주차장 차량을 눌러 점선 대기 칸으로 보내면 집에서 나와 줄 선 승객(최대 20명까지 보여요) 중 같은 색 승객이 탑승해요. 화살표 방향이 막힌 차량은 나갈 수 없고, 대기 칸이 꽉 찼는데 승객이 남으면 실패예요.</p>
-<div class="game-grid">
+</style></head><body><main style="max-width:1080px;margin:0 auto;padding:22px 16px 40px"><h1 style="font-size:24px;margin:0 0 6px">버스 나가신다</h1><p style="color:var(--sub);margin:0 0 16px;line-height:1.6;font-size:14px">주차장 차량을 눌러 점선 대기 칸으로 보내면 집에서 나와 줄 선 승객(최대 20명까지 보여요) 중 같은 색 승객이 탑승해요. 화살표 방향이 막힌 차량은 나갈 수 없고, 대기 칸이 꽉 찼는데 승객이 남으면 실패예요.</p><div class="game-grid">
     <div>
       <div class="level-row" id="levelRow" role="group" aria-label="레벨 선택"></div>
       <div class="game-phone">
@@ -1074,7 +1087,7 @@
 
           <div class="booster-row">
             <button type="button" class="booster" id="boosterRemix">
-              <span class="count" id="countRemix">3</span>
+              <span class="count" id="countRemix">2</span>
               <svg class="remix-icon" viewBox="-2 0 72 42" aria-hidden="true"><defs><linearGradient id="remixRainbow" gradientUnits="userSpaceOnUse" x1="2" y1="8" x2="32" y2="34"><stop offset="0" stop-color="#ff3b30"/><stop offset=".2" stop-color="#ff9500"/><stop offset=".4" stop-color="#ffd60a"/><stop offset=".58" stop-color="#32d74b"/><stop offset=".76" stop-color="#32ade6"/><stop offset=".9" stop-color="#5e5ce6"/><stop offset="1" stop-color="#bf5af2"/></linearGradient></defs><g transform="translate(-1.5 0)" fill="none" stroke="url(#remixRainbow)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13.5h4l13 15h8"/><path d="M24.5 24l5 4.5-5 4.5"/><path d="M4 28.5h4l4-4.5M17 18l4-4.5h8"/><path d="M24.5 9l5 4.5-5 4.5"/></g><g transform="translate(50.5 21) rotate(34)"><rect x="-10.2" y="-11" width="3.6" height="7.5" rx="1.8" fill="#22262e" stroke="#14181f" stroke-width="1.2"/><rect x="6.6" y="-11" width="3.6" height="7.5" rx="1.8" fill="#22262e" stroke="#14181f" stroke-width="1.2"/><rect x="-10.2" y="5" width="3.6" height="7.5" rx="1.8" fill="#22262e" stroke="#14181f" stroke-width="1.2"/><rect x="6.6" y="5" width="3.6" height="7.5" rx="1.8" fill="#22262e" stroke="#14181f" stroke-width="1.2"/><rect x="-10.6" y="-7.5" width="3.2" height="4.6" rx="1.6" fill="#d9a40a" stroke="#7a5a00" stroke-width="1.2"/><rect x="7.4" y="-7.5" width="3.2" height="4.6" rx="1.6" fill="#d9a40a" stroke="#7a5a00" stroke-width="1.2"/><path d="M-4.5-16h9q4 .5 4.5 6v22q0 4-4.5 4h-9Q-9 16-9 12V-10q.5-5.5 4.5-6Z" fill="#ffd43b" stroke="#7a5a00" stroke-width="2" stroke-linejoin="round"/><path d="M-7.2-9v20q0 3 3 3h-1.3Q-7.2 14-7.2 11Z" fill="#ffffff" opacity=".35"/><path d="M7.2-9v20q0 3-3 3h1.3q1.7 0 1.7-3Z" fill="#000000" opacity=".14"/><path d="M-6.5-6h13L5-1H-5Z" fill="#a9def3" stroke="#23465c" stroke-width="1.4" stroke-linejoin="round"/><path d="M-3.5-5.2 0-1.8h2.2L-1.3-5.2Z" fill="#ffffff" opacity=".65"/><rect x="-5" y="0" width="10" height="7" rx="2.5" fill="#ffe066" stroke="rgba(0,0,0,.28)" stroke-width="1.2"/><path d="M0 6V2.2M-2.1 4.2 0 2l2.1 2.2" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M-5 8h10l1.5 4h-13Z" fill="#a9def3" stroke="#23465c" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="-5" cy="-13.4" rx="2.3" ry="1.7" fill="#fff6c4" stroke="#7a5a00" stroke-width="1.1"/><ellipse cx="5" cy="-13.4" rx="2.3" ry="1.7" fill="#fff6c4" stroke="#7a5a00" stroke-width="1.1"/><rect x="-7" y="13.8" width="3.6" height="1.9" rx=".95" fill="#d63a3a" stroke="#7a5a00" stroke-width="1"/><rect x="3.4" y="13.8" width="3.6" height="1.9" rx=".95" fill="#d63a3a" stroke="#7a5a00" stroke-width="1"/></g></svg>
               리믹스
             </button>
@@ -1084,13 +1097,14 @@
               제거
             </button>
             <button type="button" class="booster" id="boosterSort">
-              <span class="count" id="countSort">3</span>
+              <span class="count" id="countSort">2</span>
               <svg class="sort-icon" viewBox="0 0 64 42" aria-hidden="true"><path d="M4 9h14V6l13 6.5L18 19v-3H4Z" fill="#0b662f" stroke="#063d1e" stroke-width="1.8" stroke-linejoin="round"/><path d="M6 10.8h10.5" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity=".35"/><path d="M31 26H17v-3L4 29.5 17 36v-3h14Z" fill="#f08c00" stroke="#8a4b00" stroke-width="1.8" stroke-linejoin="round"/><path d="M29 27.8H18.5" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity=".4"/><g stroke="#7a5a00" stroke-width="1.8" stroke-linejoin="round"><rect x="38.9" y="16" width="5" height="13" rx="2.5" fill="#f2b705" transform="rotate(12 41.4 17)"/><rect x="50.1" y="16" width="5" height="13" rx="2.5" fill="#f2b705" transform="rotate(-12 52.6 17)"/><rect x="42.1" y="29" width="5" height="10" rx="2.5" fill="#f2b705"/><rect x="46.9" y="29" width="5" height="10" rx="2.5" fill="#f2b705"/><path d="M47 15c4.4 0 5.9 4.5 5.9 9.5 0 5-2.5 8-5.9 8s-5.9-3-5.9-8c0-5 1.5-9.5 5.9-9.5Z" fill="#ffd43b"/><circle cx="47" cy="10" r="6.8" fill="#ffd43b"/></g><ellipse cx="44.2" cy="7.4" rx="2.6" ry="1.7" fill="#ffffff" opacity=".65" transform="rotate(-24 44.2 7.4)"/><ellipse cx="44" cy="20" rx="2.1" ry="3.6" fill="#ffffff" opacity=".35" transform="rotate(-14 44 20)"/></svg>
               정렬
             </button>
           </div>
 
           <div class="center-msg" id="centerMsg" role="status" aria-live="polite"></div>
+          <button type="button" class="center-retry" id="centerRetry" hidden>다시하기</button>
 
           <div class="game-overlay" id="gameOverlay">
             <div class="card">
@@ -1122,9 +1136,7 @@
       <button type="button" class="wide-btn" id="resetLevel">이 레벨 다시 시작</button>
       <button type="button" class="wide-btn primary" id="nextLevelBtn" hidden>다음 레벨로</button>
     </div>
-  </div>
-</main>
-<script>
+  </div></main><script>
 (function(){
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
@@ -1158,7 +1170,7 @@
   var bays = [];           /* null | {veh, boarded, departing} */
   var vip = null;          /* 제거 부스터 VIP 칸: null | {veh, boarded, departing} */
   var queue = [];          /* 색 코드 배열, [0]이 맨 앞 */
-  var boosters = { remix:3, remove:2, sort:3 };
+  var boosters = { remix:2, remove:2, sort:2 };
   var busy = false, over = false, removeMode = false;
   /* busy는 리믹스·헬기 같은 부스터 연출 잠금일 뿐이다. 차량을 눌러
      주차 칸으로 보내는 이동, 승객 탑승, 가득 찬 차량의 출발 대기는
@@ -1191,6 +1203,50 @@
 
   function wait(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
   var centerMsg = $("centerMsg");
+  var centerRetry = $("centerRetry");
+  centerRetry.addEventListener("click", function(){ loadLevel(level); });
+  /* 주차공간이 없을 때 나는 슈퍼마리오 게임오버풍 효과음: 네모파(8비트)
+     음이 또리린 하고 계단식으로 내려앉고 마지막 음이 길게 처진다. */
+  var gameOverAudio = null, gameOverSoundAt = 0;
+  function playGameOverSound(){
+    var now = Date.now();
+    if (now - gameOverSoundAt < 1400) return; /* 연달아 불려도 겹쳐 울리지 않게 */
+    gameOverSoundAt = now;
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!gameOverAudio) gameOverAudio = new AC();
+      var ctx = gameOverAudio;
+      if (ctx.state === "suspended") ctx.resume();
+      var t0 = ctx.currentTime + 0.02;
+      var notes = [
+        [659.25, 0.00, 0.14], [523.25, 0.13, 0.14],
+        [392.00, 0.26, 0.14], [329.63, 0.39, 0.16],
+        [261.63, 0.55, 0.55]
+      ];
+      notes.forEach(function(note, i){
+        var osc = ctx.createOscillator();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(note[0], t0 + note[1]);
+        if (i === notes.length - 1)
+          osc.frequency.exponentialRampToValueAtTime(note[0] * 0.94, t0 + note[1] + note[2]);
+        var filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 3200;
+        var gain = ctx.createGain();
+        var start = t0 + note[1], end = start + note[2];
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.11, start + 0.015);
+        gain.gain.setValueAtTime(0.11, Math.max(start + 0.015, end - 0.05));
+        gain.gain.exponentialRampToValueAtTime(0.0001, end);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(end + 0.02);
+      });
+    }catch(e){}
+  }
   var msgTimer = null;
   function setMsg(text, warn, fromBooster){
     /* 주차 공간 부족 멘트만 화면 중앙 배경 배지로 띄우고, 하단에는 비워 둔다.
@@ -1202,11 +1258,19 @@
     if (text && text.indexOf("더이상 주차공간이 없습니다") === 0){
       centerMsg.textContent = text;
       centerMsg.classList.add("show");
+      if (centerRetry.hidden){
+        centerRetry.hidden = false;
+        void centerRetry.offsetWidth; /* 등장 전환이 처음부터 재생되게 */
+      }
+      centerRetry.classList.add("show");
+      playGameOverSound();
       msg.textContent = "";
       msg.className = "game-msg";
       return;
     }
     centerMsg.classList.remove("show");
+    centerRetry.classList.remove("show");
+    centerRetry.hidden = true;
     if (text === "정렬은 대기 칸에 차량이 있을 때 쓸 수 있어요."){
       msg.textContent = text;
       msg.className = "game-msg show" + (warn ? " warn" : "");
@@ -1237,7 +1301,7 @@
     bays = [];
     for (var i = 0; i < BAY_COUNT; i++) bays.push(null);
     queue = L.q.split("");
-    boosters = { remix:3, remove:2, sort:3 };
+    boosters = { remix:2, remove:2, sort:2 };
     busy = false; over = false; removeMode = false; departed = 0;
     drivingCount = 0; boardingStepping = false;
     activeWalks = 0; activeDeparts = 0; pendingDeparts = 0;
@@ -3018,6 +3082,4 @@
 
   loadLevel(0);
 })();
-</script>
-</body>
-</html>
+</script></body></html>
